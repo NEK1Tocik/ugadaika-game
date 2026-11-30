@@ -1,10 +1,21 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.engines.classic_engine import ClassicEngineError
+from app.engines.detective_engine import InvalidSessionStateError, SessionNotFoundError
+from app.routes import (
+    categories_router,
+    classic_router,
+    detective_router,
+    hints_router,
+)
+from app.services.catalog_service import CategoryNotFoundError
 
 app = FastAPI(
     title="Ugadaika API",
     description="Backend API for the Ugadaika interactive detective web game.",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 ALLOWED_ORIGINS = [
@@ -19,6 +30,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(CategoryNotFoundError)
+@app.exception_handler(SessionNotFoundError)
+def not_found_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc).strip("'")})
+
+
+@app.exception_handler(ClassicEngineError)
+@app.exception_handler(InvalidSessionStateError)
+def bad_request_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+app.include_router(categories_router)
+app.include_router(classic_router)
+app.include_router(detective_router)
+app.include_router(hints_router)
 
 
 @app.get("/api/health", tags=["system"])
