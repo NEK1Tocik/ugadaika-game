@@ -24,7 +24,7 @@ import type {
   DetectiveMood,
   GameResultData,
 } from '../types/game'
-import { getAccentTheme } from '../utils/theme'
+import { getCategoryAccent } from '../utils/theme'
 
 interface ClassicGameScreenProps {
   category: CategorySummary
@@ -39,15 +39,15 @@ const STEP_COMMENTARY: Array<{ mood: DetectiveMood; message: string }> = [
   },
   {
     mood: 'thinking',
-    message: 'Отлично, первую зацепку записал! Проверьте вторую карточку.',
+    message: 'Первую зацепку записал! Теперь проверьте вторую карточку.',
   },
   {
     mood: 'thinking',
-    message: 'Экватор пройден! Ищем ваш вариант на третьей карточке.',
+    message: 'Половина пути пройдена! Ищем ваш вариант на третьей карточке.',
   },
   {
     mood: 'confident',
-    message: 'Почти все биты собраны! Осталось проверить четвёртую карточку.',
+    message: 'Почти все улики собраны! Осталось проверить четвёртую карточку.',
   },
   {
     mood: 'excited',
@@ -65,21 +65,24 @@ export function ClassicGameScreen({
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  const [step, setStep] = useState<number>(0) // 0 = pick item, 1..5 = binary cards
+  const [step, setStep] = useState<number>(0)
   const [answers, setAnswers] = useState<boolean[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [zeroError, setZeroError] = useState<string | null>(null)
 
-  const accent = getAccentTheme(category.accent_color)
+  const accent = getCategoryAccent(category.id, category.accent_color)
 
-  const loadGameData = useCallback(async (signal?: AbortSignal) => {
-    const [itemsRes, cardsRes] = await Promise.all([
-      fetchCategoryItems(category.id, signal),
-      fetchClassicCards(category.id, signal),
-    ])
-    return { items: itemsRes.items, cards: cardsRes.cards }
-  }, [category.id])
+  const loadGameData = useCallback(
+    async (signal?: AbortSignal) => {
+      const [itemsRes, cardsRes] = await Promise.all([
+        fetchCategoryItems(category.id, signal),
+        fetchClassicCards(category.id, signal),
+      ])
+      return { items: itemsRes.items, cards: cardsRes.cards }
+    },
+    [category.id],
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -146,7 +149,7 @@ export function ClassicGameScreen({
         outcome: 'won',
         detectiveMood: response.detective_mood,
         detectiveMessage: response.detective_message,
-        statLabel: `Угадано по 5 карточкам (№${response.guessed_number})`,
+        statLabel: `Угадано за 5 карточек (№${response.guessed_number})`,
       })
     } catch (error) {
       if (error instanceof ApiError) {
@@ -173,32 +176,32 @@ export function ClassicGameScreen({
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-slate-500 dark:text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-sm font-medium">Готовим 5 бинарных карточек...</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-[#5A6275] dark:text-[#A6ADC2]">
+        <Loader2 className="h-8 w-8 animate-spin text-[#2563EB]" />
+        <p className="text-sm font-semibold">Готовим 5 бинарных карточек...</p>
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="mx-auto my-12 max-w-md rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
-        <AlertCircle className="mx-auto h-10 w-10 text-rose-500" />
-        <p className="mt-3 text-sm font-medium text-rose-800 dark:text-rose-200">
+      <div className="tactile-card mx-auto my-12 max-w-md p-6 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
+        <p className="mt-3 text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
           {loadError}
         </p>
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-4 flex justify-center gap-2.5">
           <button
             type="button"
             onClick={() => void handleRetryLoad()}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
+            className="tactile-btn-base tactile-btn-primary font-heading rounded-xl px-4 py-2 text-sm font-bold"
           >
             Повторить
           </button>
           <button
             type="button"
             onClick={onBackToModes}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-4 py-2 text-sm font-bold"
           >
             Назад
           </button>
@@ -211,45 +214,60 @@ export function ClassicGameScreen({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.3 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.28 }}
       className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-6"
     >
-      {/* Верхняя строка */}
+      {/* Верхняя панель */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBackToModes}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
-          К выбору режима
+          К режимам
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${accent.badge}`}>
+        <div className="flex items-center gap-2.5">
+          <span className={`font-heading rounded-lg px-3 py-1 text-xs font-bold ${accent.badge}`}>
             {category.title}
           </span>
-          <span className="rounded-full bg-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            {step === 0 ? 'Подготовка' : `Карточка ${step} из ${cards.length}`}
+          <span className="font-heading rounded-lg border-2 border-[#1D4ED8]/30 bg-blue-100 px-3 py-1 text-xs font-bold text-[#1D4ED8] dark:border-blue-500/40 dark:bg-blue-900/40 dark:text-blue-300">
+            Классический
           </span>
         </div>
       </div>
 
-      {/* Прогресс-бар */}
+      {/* Сегментированный прогресс-бар (5 ярких плиток) */}
       {step >= 1 && (
-        <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-          <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
-            initial={{ width: 0 }}
-            animate={{ width: `${(step / cards.length) * 100}%` }}
-            transition={{ duration: 0.35 }}
-          />
+        <div className="mb-6 grid grid-cols-5 gap-2.5">
+          {cards.map((card, index) => {
+            const cardNum = index + 1
+            const isDone = cardNum < step
+            const isActive = cardNum === step
+
+            return (
+              <div
+                key={card.card_index}
+                className={`font-heading flex items-center justify-center gap-1.5 rounded-xl border-2 py-2 text-xs font-extrabold transition-all sm:text-sm ${
+                  isDone
+                    ? 'border-[#047857] bg-[#10B981] text-white'
+                    : isActive
+                      ? 'scale-[1.03] border-[#C94326] bg-[#FF6B4A] text-white shadow-[0_4px_0_rgba(201,67,38,0.3)]'
+                      : 'border-[#1E2430]/15 bg-white text-[#5A6275] dark:border-[#353A4E] dark:bg-[#232634] dark:text-[#A6ADC2]'
+                }`}
+              >
+                {isDone && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                <span>Карточка {cardNum}</span>
+              </div>
+            )
+          })}
         </div>
       )}
 
-      {/* Детектив */}
-      <div className="mb-6 rounded-3xl border border-slate-200/80 bg-white/85 p-5 shadow-sm backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85">
+      {/* Детектив с комиксным облачком */}
+      <div className="mb-6">
         {zeroError ? (
           <DetectiveAvatar mood="confused" size="sm" message={zeroError} />
         ) : step === 0 ? (
@@ -272,19 +290,19 @@ export function ClassicGameScreen({
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="rounded-3xl border border-rose-200 bg-white p-6 text-center shadow-md dark:border-rose-500/30 dark:bg-slate-900"
+          className="tactile-card p-6 text-center"
         >
-          <p className="text-base font-semibold text-slate-800 dark:text-slate-100">
+          <p className="font-heading text-lg font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
             Ни одна карточка не была выбрана
           </p>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
             Чтобы я смог вычислить объект с номером от 1 до 31, он должен встретиться хотя бы на
             одной из 5 карточек.
           </p>
           <button
             type="button"
             onClick={handleRestart}
-            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-indigo-500"
+            className="tactile-btn-base tactile-btn-primary font-heading mt-5 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold"
           >
             <RotateCcw className="h-4 w-4" />
             Попробовать снова
@@ -292,17 +310,17 @@ export function ClassicGameScreen({
         </motion.div>
       )}
 
-      {/* Шаг 0: Выбор объекта в уме */}
+      {/* Шаг 0: Сетка 31 объекта */}
       {!zeroError && step === 0 && (
-        <div className="rounded-3xl border border-slate-200/90 bg-white/90 p-5 shadow-md backdrop-blur-md sm:p-6 dark:border-slate-800 dark:bg-slate-900/90">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              Загадайте любой объект из списка
+        <div className="tactile-card p-5 sm:p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-heading text-xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
+              Выберите объект в уме
             </h2>
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:scale-[1.02] hover:from-indigo-500 hover:to-violet-500"
+              className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold sm:text-base"
             >
               <Play className="h-4 w-4 fill-current" />
               Я загадал!
@@ -313,10 +331,10 @@ export function ClassicGameScreen({
             {items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-800/60"
+                className={`flex items-center gap-2.5 rounded-2xl border-2 border-[#1E2430]/12 bg-[#FFF8EE] px-3 py-2.5 transition hover:-translate-y-0.5 dark:border-[#353A4E] dark:bg-[#1C1F2B] ${accent.tileHover}`}
               >
-                <span className="text-lg leading-none">{item.emoji}</span>
-                <span className="truncate font-medium text-slate-800 dark:text-slate-100">
+                <span className="text-2xl leading-none">{item.emoji}</span>
+                <span className="truncate text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
                   {item.name}
                 </span>
               </div>
@@ -333,71 +351,75 @@ export function ClassicGameScreen({
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}
-            transition={{ duration: 0.25 }}
-            className="rounded-3xl border border-slate-200/90 bg-white/95 p-5 shadow-lg backdrop-blur-md sm:p-6 dark:border-slate-800 dark:bg-slate-900/95"
+            transition={{ duration: 0.22 }}
+            className="tactile-card overflow-hidden"
           >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                  {currentCard.title}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Позиций на карточке: {currentCard.items.length}
-                </p>
-              </div>
+            <div className="h-2.5 w-full bg-[#2563EB]" />
 
-              {/* Быстрый поиск по карточке */}
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Найти на карточке..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {filteredCardItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 py-2.5 text-sm dark:border-slate-800 dark:bg-slate-800/70"
-                >
-                  <span className="text-lg leading-none">{item.emoji}</span>
-                  <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
-                    {item.name}
-                  </span>
+            <div className="p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-heading text-xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
+                    {currentCard.title}
+                  </h2>
+                  <p className="text-xs font-semibold text-[#5A6275] dark:text-[#A6ADC2]">
+                    Вариантов на карточке: {currentCard.items.length}
+                  </p>
                 </div>
-              ))}
-              {filteredCardItems.length === 0 && (
-                <p className="col-span-full py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                  Объекта «{searchQuery}» на этой карточке нет.
-                </p>
-              )}
-            </div>
 
-            <div className="mt-6 grid gap-3 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-slate-800">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => void handleCardAnswer(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-500 disabled:opacity-60"
-              >
-                <Check className="h-5 w-5" />
-                Да, он есть здесь
-              </button>
+                {/* Поиск по текущей карточке */}
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5A6275] dark:text-[#A6ADC2]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Найти на карточке..."
+                    className="w-full rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] py-2 pr-3 pl-9 text-sm font-medium text-[#1E2430] outline-none transition focus:border-[#2563EB] dark:border-[#3E445B] dark:bg-[#181A22] dark:text-[#F8F5EE] dark:focus:border-[#60A5FA]"
+                  />
+                </div>
+              </div>
 
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => void handleCardAnswer(false)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-base font-bold text-slate-700 shadow-xs transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <X className="h-5 w-5 text-rose-500" />
-                Нет, его здесь нет
-              </button>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {filteredCardItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`flex items-center gap-2.5 rounded-2xl border-2 border-[#1E2430]/12 bg-[#FFF8EE] px-3 py-2.5 transition hover:-translate-y-0.5 dark:border-[#353A4E] dark:bg-[#1C1F2B] ${accent.tileHover}`}
+                  >
+                    <span className="text-2xl leading-none">{item.emoji}</span>
+                    <span className="truncate text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
+                      {item.name}
+                    </span>
+                  </div>
+                ))}
+                {filteredCardItems.length === 0 && (
+                  <p className="col-span-full py-6 text-center text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                    Объекта «{searchQuery}» на этой карточке нет.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-6 grid gap-3 border-t-2 border-[#1E2430]/10 pt-5 sm:grid-cols-2 dark:border-[#353A4E]">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleCardAnswer(true)}
+                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                >
+                  <Check className="h-5 w-5 stroke-[2.5]" />
+                  Да, он есть здесь
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleCardAnswer(false)}
+                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                >
+                  <X className="h-5 w-5 stroke-[2.5]" />
+                  Нет, его здесь нет
+                </button>
+              </div>
             </div>
           </motion.div>
         </AnimatePresence>

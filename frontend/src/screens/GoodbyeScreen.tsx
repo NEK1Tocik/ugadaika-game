@@ -11,29 +11,29 @@ export function GoodbyeScreen({ onReturnToGame }: GoodbyeScreenProps) {
     <motion.div
       initial={{ opacity: 0, scale: 0.96, y: 12 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.3 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.28 }}
       className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center py-10"
     >
-      <div className="rounded-3xl border border-slate-200/90 bg-white/90 p-8 text-center shadow-xl shadow-slate-900/5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/30">
+      <div className="tactile-card p-8 text-center">
         <DetectiveAvatar
           mood="celebrating"
           size="lg"
           layout="vertical"
-          message="Спасибо за отличную игру! Все улики аккуратно сложены в папку дела. Буду ждать вас для новых расследований!"
+          message="Спасибо за отличную игру! Все улики аккуратно подшиты в дело. Буду рад видеть вас снова!"
         />
 
-        <h1 className="mt-6 text-2xl font-extrabold text-slate-900 dark:text-white">
+        <h1 className="font-heading mt-6 text-2xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
           Сеанс завершён
         </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Вы можете безопасно закрыть вкладку или в любой момент вернуться в главное меню.
+        <p className="mt-2 text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+          Вы можете закрыть вкладку или в любой момент вернуться в детективное бюро.
         </p>
 
         <button
           type="button"
           onClick={onReturnToGame}
-          className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:scale-[1.02] hover:from-indigo-500 hover:to-violet-500"
+          className="tactile-btn-base tactile-btn-primary font-heading mt-7 inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-extrabold"
         >
           <RotateCcw className="h-4 w-4" />
           Вернуться в игру

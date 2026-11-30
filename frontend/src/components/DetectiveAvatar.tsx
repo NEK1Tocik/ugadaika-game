@@ -4,14 +4,15 @@ import type { DetectiveMood } from '../types/game'
 interface DetectiveAvatarProps {
   mood: DetectiveMood
   message?: string
+  headline?: string
   size?: 'sm' | 'md' | 'lg'
   layout?: 'horizontal' | 'vertical'
 }
 
 interface MoodConfig {
   label: string
-  auraClass: string
-  badgeClass: string
+  frameBgClass: string
+  stickerClass: string
   bodyRotate: number
   bodyY: number
   glassRotate: number
@@ -29,8 +30,8 @@ interface MoodConfig {
 const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   curious: {
     label: 'Любопытство',
-    auraClass: 'from-indigo-500/25 via-sky-500/15 to-violet-500/20',
-    badgeClass: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300',
+    frameBgClass: 'bg-[#E0F2FE] dark:bg-[#233247]',
+    stickerClass: 'bg-[#0EA5E9] text-white border-[#0369A1]',
     bodyRotate: -3,
     bodyY: 0,
     glassRotate: -12,
@@ -45,8 +46,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   thinking: {
     label: 'Размышляю',
-    auraClass: 'from-amber-500/20 via-indigo-500/15 to-slate-500/20',
-    badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+    frameBgClass: 'bg-[#FEF3C7] dark:bg-[#3A3122]',
+    stickerClass: 'bg-[#F59E0B] text-[#1E2430] border-[#B45309]',
     bodyRotate: 2,
     bodyY: 1,
     glassRotate: 14,
@@ -61,8 +62,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   excited: {
     label: 'Воодушевлён',
-    auraClass: 'from-amber-400/30 via-orange-500/20 to-rose-500/20',
-    badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300',
+    frameBgClass: 'bg-[#FFEDD5] dark:bg-[#3D2922]',
+    stickerClass: 'bg-[#FF6B4A] text-white border-[#C94326]',
     bodyRotate: -2,
     bodyY: -4,
     glassRotate: -20,
@@ -78,8 +79,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   confident: {
     label: 'Уверен',
-    auraClass: 'from-emerald-500/25 via-teal-500/15 to-indigo-500/20',
-    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+    frameBgClass: 'bg-[#D1FAE5] dark:bg-[#1F372E]',
+    stickerClass: 'bg-[#10B981] text-white border-[#047857]',
     bodyRotate: 0,
     bodyY: -1,
     glassRotate: 6,
@@ -94,8 +95,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   surprised: {
     label: 'Удивлён',
-    auraClass: 'from-sky-400/25 via-fuchsia-500/15 to-amber-500/20',
-    badgeClass: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300',
+    frameBgClass: 'bg-[#E0F2FE] dark:bg-[#213347]',
+    stickerClass: 'bg-[#2563EB] text-white border-[#1D4ED8]',
     bodyRotate: 4,
     bodyY: -3,
     glassRotate: 22,
@@ -111,8 +112,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   celebrating: {
     label: 'Эврика!',
-    auraClass: 'from-emerald-400/35 via-amber-400/25 to-indigo-500/25',
-    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-300',
+    frameBgClass: 'bg-[#D1FAE5] dark:bg-[#1E3A2F]',
+    stickerClass: 'bg-[#10B981] text-white border-[#047857]',
     bodyRotate: -4,
     bodyY: -5,
     glassRotate: -28,
@@ -128,8 +129,8 @@ const MOOD_CONFIGS: Record<DetectiveMood, MoodConfig> = {
   },
   confused: {
     label: 'Озадачен',
-    auraClass: 'from-rose-500/25 via-amber-500/15 to-slate-500/20',
-    badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
+    frameBgClass: 'bg-[#FFE4E6] dark:bg-[#3B232B]',
+    stickerClass: 'bg-[#F43F5E] text-white border-[#BE123C]',
     bodyRotate: -5,
     bodyY: 2,
     glassRotate: 25,
@@ -153,31 +154,28 @@ const SIZE_CLASSES = {
 export function DetectiveAvatar({
   mood,
   message,
+  headline,
   size = 'md',
   layout = 'horizontal',
 }: DetectiveAvatarProps) {
   const cfg = MOOD_CONFIGS[mood]
+  const isVertical = layout === 'vertical'
 
   return (
     <div
-      className={`flex items-center gap-4 sm:gap-6 ${
-        layout === 'vertical' ? 'flex-col text-center' : 'flex-col sm:flex-row'
+      className={`flex items-center gap-5 sm:gap-7 ${
+        isVertical ? 'flex-col text-center' : 'flex-col sm:flex-row'
       }`}
     >
-      {/* Персонаж-детектив */}
-      <div className="relative shrink-0">
-        <div
-          aria-hidden="true"
-          className={`absolute inset-1 rounded-full bg-gradient-to-br ${cfg.auraClass} blur-xl transition-all duration-500`}
-        />
-
+      {/* Персонаж-детектив в цветном медальоне с бумажной наклейкой */}
+      <div className="relative shrink-0 pb-2">
         <motion.div
           animate={{
             rotate: cfg.bodyRotate,
             y: cfg.bodyY,
           }}
           transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          className={`relative flex items-center justify-center rounded-3xl border border-slate-200/80 bg-white/90 p-2 shadow-lg shadow-slate-900/5 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90 dark:shadow-black/30 ${SIZE_CLASSES[size]}`}
+          className={`relative flex items-center justify-center rounded-3xl border-2 border-[#1E2430] p-2.5 shadow-[0_6px_0_rgba(30,36,48,0.14)] transition-colors duration-300 dark:border-[#3E445B] dark:shadow-[0_6px_0_#0F1117] ${cfg.frameBgClass} ${SIZE_CLASSES[size]}`}
         >
           <svg
             viewBox="0 0 130 135"
@@ -196,8 +194,8 @@ export function DetectiveAvatar({
                 >
                   <circle cx="16" cy="24" r="3.5" fill="#f59e0b" />
                   <circle cx="114" cy="20" r="3" fill="#10b981" />
-                  <polygon points="22,48 25,42 28,48 22,48" fill="#6366f1" />
-                  <circle cx="109" cy="46" r="2.8" fill="#ec4899" />
+                  <polygon points="22,48 25,42 28,48 22,48" fill="#2563eb" />
+                  <circle cx="109" cy="46" r="2.8" fill="#f43f5e" />
                 </motion.g>
               )}
               {mood === 'excited' && (
@@ -207,8 +205,14 @@ export function DetectiveAvatar({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
                 >
-                  <path d="M 18 28 L 20 22 L 22 28 L 28 30 L 22 32 L 20 38 L 18 32 L 12 30 Z" fill="#f59e0b" />
-                  <path d="M 110 24 L 111.5 20 L 113 24 L 117 25.5 L 113 27 L 111.5 31 L 110 27 L 106 25.5 Z" fill="#fb923c" />
+                  <path
+                    d="M 18 28 L 20 22 L 22 28 L 28 30 L 22 32 L 20 38 L 18 32 L 12 30 Z"
+                    fill="#f59e0b"
+                  />
+                  <path
+                    d="M 110 24 L 111.5 20 L 113 24 L 117 25.5 L 113 27 L 111.5 31 L 110 27 L 106 25.5 Z"
+                    fill="#fb923c"
+                  />
                 </motion.g>
               )}
               {mood === 'confused' && (
@@ -261,7 +265,7 @@ export function DetectiveAvatar({
               fill="#b48352"
             />
             <path d="M 48 98 L 65 122 L 82 98 Z" fill="#f8fafc" />
-            <path d="M 62 103 L 68 103 L 67 122 L 63 122 Z" fill="#4f46e5" />
+            <path d="M 62 103 L 68 103 L 67 122 L 63 122 Z" fill="#2563eb" />
             {/* Поднятый воротник плаща */}
             <path d="M 38 103 L 48 92 L 56 106 Z" fill="#9a6b3f" />
             <path d="M 92 103 L 82 92 L 74 106 Z" fill="#9a6b3f" />
@@ -405,29 +409,55 @@ export function DetectiveAvatar({
               />
             </motion.g>
           </svg>
-
-          <span
-            className={`absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm ${cfg.badgeClass}`}
-          >
-            {cfg.label}
-          </span>
         </motion.div>
+
+        {/* Наклонённый бумажный стикер эмоции */}
+        <span
+          className={`font-heading absolute -bottom-1 left-1/2 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-lg border-2 px-2.5 py-0.5 text-[11px] font-bold shadow-[0_2px_0_rgba(30,36,48,0.2)] ${cfg.stickerClass}`}
+        >
+          {cfg.label}
+        </span>
       </div>
 
-      {/* Речевое облачко */}
-      {message && (
+      {/* Настоящее комиксное облачко речи с треугольным хвостиком */}
+      {(message || headline) && (
         <AnimatePresence mode="wait">
           <motion.div
-            key={message}
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
+            key={`${headline ?? ''}-${message ?? ''}`}
+            initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.25 }}
-            className="relative max-w-xl flex-1 rounded-2xl border border-slate-200/90 bg-white/90 px-5 py-4 text-left shadow-sm backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/90"
+            transition={{ duration: 0.22 }}
+            className="relative flex-1 rounded-2xl border-2 border-[#1E2430] bg-white px-5 py-4 text-left shadow-[0_5px_0_rgba(30,36,48,0.12)] dark:border-[#3E445B] dark:bg-[#232634] dark:shadow-[0_5px_0_#0F1117]"
           >
-            <p className="text-sm leading-relaxed font-medium text-slate-700 sm:text-base dark:text-slate-200">
-              {message}
-            </p>
+            {/* Треугольный хвостик облачка */}
+            {isVertical ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[11px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#1E2430] bg-white dark:border-[#3E445B] dark:bg-[#232634]"
+                />
+              </>
+            ) : (
+              <>
+                {/* На мобильных хвостик смотрит вверх, на sm+ влево к детективу */}
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[10px] left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#1E2430] bg-white sm:top-1/2 sm:-left-[10px] sm:-translate-x-0 sm:-translate-y-1/2 sm:-rotate-45 dark:border-[#3E445B] dark:bg-[#232634]"
+                />
+              </>
+            )}
+
+            {headline && (
+              <h1 className="font-heading mb-1.5 text-2xl font-extrabold tracking-tight text-[#1E2430] sm:text-3xl dark:text-[#F8F5EE]">
+                {headline}
+              </h1>
+            )}
+            {message && (
+              <p className="text-sm leading-relaxed font-medium text-[#1E2430] sm:text-base dark:text-[#F8F5EE]">
+                {message}
+              </p>
+            )}
           </motion.div>
         </AnimatePresence>
       )}

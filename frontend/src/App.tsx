@@ -8,7 +8,7 @@ import { ClassicGameScreen } from './screens/ClassicGameScreen'
 import { DetectiveGameScreen } from './screens/DetectiveGameScreen'
 import { GoodbyeScreen } from './screens/GoodbyeScreen'
 import { HintsGameScreen } from './screens/HintsGameScreen'
-import { type ApiStatus, HomeScreen } from './screens/HomeScreen'
+import { HomeScreen } from './screens/HomeScreen'
 import { ModeScreen } from './screens/ModeScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import type {
@@ -19,12 +19,14 @@ import type {
   ScreenId,
 } from './types/game'
 
+type ApiStatus =
+  | { state: 'checking' }
+  | { state: 'online'; project: string }
+  | { state: 'offline' }
+
 function getInitialDarkTheme(): boolean {
   if (typeof window === 'undefined') return false
-  const saved = window.localStorage.getItem('ugadaika-theme')
-  if (saved === 'dark') return true
-  if (saved === 'light') return false
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
+  return window.localStorage.getItem('ugadaika-theme') === 'dark'
 }
 
 export function App() {
@@ -53,23 +55,6 @@ export function App() {
       window.localStorage.setItem('ugadaika-theme', 'light')
     }
   }, [isDark])
-
-  const loadHealth = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const data = await fetchHealth(signal)
-      if (!signal?.aborted) {
-        setApiStatus({ state: 'online', project: data.project })
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      if (!signal?.aborted) {
-        setApiStatus({
-          state: 'offline',
-          reason: error instanceof Error ? error.message : 'Сервер недоступен',
-        })
-      }
-    }
-  }, [])
 
   const loadCategories = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -102,10 +87,7 @@ export function App() {
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return
         if (!controller.signal.aborted) {
-          setApiStatus({
-            state: 'offline',
-            reason: error instanceof Error ? error.message : 'Сервер недоступен',
-          })
+          setApiStatus({ state: 'offline' })
         }
       })
 
@@ -130,11 +112,6 @@ export function App() {
 
     return () => controller.abort()
   }, [])
-
-  const handleRetryHealth = () => {
-    setApiStatus({ state: 'checking' })
-    void loadHealth()
-  }
 
   const handleRetryCategories = () => {
     setCategoriesLoading(true)
@@ -183,114 +160,122 @@ export function App() {
 
   const headerSubtitle =
     selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
-      ? `Категория: ${selectedCategory.title}`
-      : 'Интерактивная детективная игра'
+      ? `Папка дела: ${selectedCategory.title}`
+      : 'Детективное бюро'
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
-      {/* Фоновые декоративные градиенты */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full bg-gradient-to-tr from-indigo-500/20 via-violet-500/15 to-amber-500/20 blur-3xl dark:from-indigo-500/15 dark:via-violet-500/10 dark:to-amber-500/15"
+    <div className="flex min-h-screen flex-col px-4 py-3 sm:px-6 lg:px-8">
+      <Header
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((prev) => !prev)}
+        onGoHome={handleGoHome}
+        onEndSession={handleEndSession}
+        showHomeButton={screen !== 'home' && screen !== 'goodbye'}
+        showEndSessionButton={screen !== 'goodbye'}
+        subtitle={headerSubtitle}
       />
 
-      <div className="relative flex min-h-screen flex-col px-4 py-4 sm:px-6 lg:px-8">
-        <Header
-          isDark={isDark}
-          onToggleTheme={() => setIsDark((prev) => !prev)}
-          onGoHome={handleGoHome}
-          onEndSession={handleEndSession}
-          showHomeButton={screen !== 'home' && screen !== 'goodbye'}
-          showEndSessionButton={screen !== 'goodbye'}
-          subtitle={headerSubtitle}
-        />
+      <main className="flex flex-1 flex-col">
+        <AnimatePresence mode="wait">
+          {screen === 'home' && (
+            <HomeScreen
+              key="home"
+              onStartGame={handleStartFromHome}
+              onOpenModal={(modal) => setActiveModal(modal)}
+            />
+          )}
 
-        <main className="flex flex-1 flex-col">
-          <AnimatePresence mode="wait">
-            {screen === 'home' && (
-              <HomeScreen
-                key="home"
-                onStartGame={handleStartFromHome}
-                onOpenModal={(modal) => setActiveModal(modal)}
-                onEndSession={handleEndSession}
-                apiStatus={apiStatus}
-                onRetryHealth={handleRetryHealth}
-              />
-            )}
+          {screen === 'categories' && (
+            <CategoryScreen
+              key="categories"
+              categories={categories}
+              isLoading={categoriesLoading}
+              error={categoriesError}
+              onRetry={handleRetryCategories}
+              onSelectCategory={handleSelectCategory}
+              onBack={handleGoHome}
+            />
+          )}
 
-            {screen === 'categories' && (
-              <CategoryScreen
-                key="categories"
-                categories={categories}
-                isLoading={categoriesLoading}
-                error={categoriesError}
-                onRetry={handleRetryCategories}
-                onSelectCategory={handleSelectCategory}
-                onBack={handleGoHome}
-              />
-            )}
+          {screen === 'modes' && selectedCategory && (
+            <ModeScreen
+              key={`modes-${selectedCategory.id}`}
+              category={selectedCategory}
+              modes={modes}
+              initialMode={selectedMode}
+              onStartMode={handleStartMode}
+              onBack={() => setScreen('categories')}
+            />
+          )}
 
-            {screen === 'modes' && selectedCategory && (
-              <ModeScreen
-                key={`modes-${selectedCategory.id}`}
-                category={selectedCategory}
-                modes={modes}
-                initialMode={selectedMode}
-                onStartMode={handleStartMode}
-                onBack={() => setScreen('categories')}
-              />
-            )}
+          {screen === 'classic' && selectedCategory && (
+            <ClassicGameScreen
+              key={`classic-${selectedCategory.id}-${roundKey}`}
+              category={selectedCategory}
+              onComplete={handleGameComplete}
+              onBackToModes={() => setScreen('modes')}
+            />
+          )}
 
-            {screen === 'classic' && selectedCategory && (
-              <ClassicGameScreen
-                key={`classic-${selectedCategory.id}-${roundKey}`}
-                category={selectedCategory}
-                onComplete={handleGameComplete}
-                onBackToModes={() => setScreen('modes')}
-              />
-            )}
+          {screen === 'detective' && selectedCategory && (
+            <DetectiveGameScreen
+              key={`detective-${selectedCategory.id}-${roundKey}`}
+              category={selectedCategory}
+              onComplete={handleGameComplete}
+              onBackToModes={() => setScreen('modes')}
+              onChangeCategory={() => setScreen('categories')}
+            />
+          )}
 
-            {screen === 'detective' && selectedCategory && (
-              <DetectiveGameScreen
-                key={`detective-${selectedCategory.id}-${roundKey}`}
-                category={selectedCategory}
-                onComplete={handleGameComplete}
-                onBackToModes={() => setScreen('modes')}
-                onChangeCategory={() => setScreen('categories')}
-              />
-            )}
+          {screen === 'hints' && selectedCategory && (
+            <HintsGameScreen
+              key={`hints-${selectedCategory.id}-${roundKey}`}
+              category={selectedCategory}
+              onComplete={handleGameComplete}
+              onBackToModes={() => setScreen('modes')}
+            />
+          )}
 
-            {screen === 'hints' && selectedCategory && (
-              <HintsGameScreen
-                key={`hints-${selectedCategory.id}-${roundKey}`}
-                category={selectedCategory}
-                onComplete={handleGameComplete}
-                onBackToModes={() => setScreen('modes')}
-              />
-            )}
+          {screen === 'result' && gameResult && (
+            <ResultScreen
+              key="result"
+              result={gameResult}
+              onPlayAgain={handlePlayAgain}
+              onChangeMode={() => setScreen('modes')}
+              onChangeCategory={() => setScreen('categories')}
+              onGoHome={handleGoHome}
+            />
+          )}
 
-            {screen === 'result' && gameResult && (
-              <ResultScreen
-                key="result"
-                result={gameResult}
-                onPlayAgain={handlePlayAgain}
-                onChangeMode={() => setScreen('modes')}
-                onChangeCategory={() => setScreen('categories')}
-                onGoHome={handleGoHome}
-              />
-            )}
+          {screen === 'goodbye' && (
+            <GoodbyeScreen key="goodbye" onReturnToGame={handleGoHome} />
+          )}
+        </AnimatePresence>
+      </main>
 
-            {screen === 'goodbye' && (
-              <GoodbyeScreen key="goodbye" onReturnToGame={handleGoHome} />
-            )}
-          </AnimatePresence>
-        </main>
+      <footer className="mx-auto mt-6 flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t-2 border-[#1E2430]/10 py-3.5 text-xs font-medium text-[#5A6275] dark:border-[#353A4E]/80 dark:text-[#A6ADC2]">
+        <span>Игра «Угадай-ка» · Шерлок-Бит</span>
 
-        <footer className="mx-auto mt-6 flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-4 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400">
-          <span>Игра «Угадай-ка» · Виртуальный детектив Шерлок-Бит</span>
-          <span>React + TypeScript + FastAPI</span>
-        </footer>
-      </div>
+        {/* Маленький ненавязчивый индикатор статуса API */}
+        <div className="flex items-center gap-1.5" role="status" aria-live="polite">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              apiStatus.state === 'online'
+                ? 'bg-[#10B981]'
+                : apiStatus.state === 'checking'
+                  ? 'animate-pulse bg-[#F59E0B]'
+                  : 'bg-[#F43F5E]'
+            }`}
+          />
+          <span>
+            {apiStatus.state === 'online'
+              ? 'Сервер на связи'
+              : apiStatus.state === 'checking'
+                ? 'Подключение...'
+                : 'Сервер недоступен'}
+          </span>
+        </div>
+      </footer>
 
       <HomeModals
         activeModal={activeModal}

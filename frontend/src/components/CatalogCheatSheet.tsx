@@ -35,7 +35,7 @@ export function CatalogCheatSheetModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2430]/55 p-4"
           onClick={onClose}
         >
           <motion.div
@@ -44,17 +44,19 @@ export function CatalogCheatSheetModal({
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.2 }}
             onClick={(event) => event.stopPropagation()}
-            className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            className="tactile-card flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <BookOpen className="h-5 w-5 text-indigo-500" />
+            <div className="flex items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 bg-[#FFF8EE] px-5 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1E2430] bg-[#F59E0B] text-[#1E2430] dark:border-[#3E445B]">
+                  <BookOpen className="h-5 w-5" />
+                </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h3 className="font-heading text-lg font-bold text-[#1E2430] dark:text-[#F8F5EE]">
                     Шпаргалка: {categoryTitle}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Все {items.length} вариантов, которые можно загадать в этой категории
+                  <p className="text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                    Все {items.length} вариантов в этой категории
                   </p>
                 </div>
               </div>
@@ -62,21 +64,21 @@ export function CatalogCheatSheetModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть шпаргалку"
-                className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="tactile-btn-base tactile-btn-neutral flex h-9 w-9 items-center justify-center rounded-xl"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="border-b border-slate-100 px-5 py-3 dark:border-slate-800/80">
+            <div className="border-b-2 border-[#1E2430]/10 px-5 py-3 dark:border-[#353A4E]">
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5A6275] dark:text-[#A6ADC2]" />
                 <input
                   type="text"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Быстрый поиск по названию или номеру..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-10 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] py-2.5 pr-4 pl-10 text-sm font-medium text-[#1E2430] outline-none transition focus:border-[#FF6B4A] dark:border-[#3E445B] dark:bg-[#181A22] dark:text-[#F8F5EE] dark:focus:border-[#FF6B4A]"
                 />
               </div>
             </div>
@@ -85,19 +87,21 @@ export function CatalogCheatSheetModal({
               {filtered.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-800/60"
+                  className="flex items-center gap-2.5 rounded-2xl border-2 border-[#1E2430]/15 bg-[#FFF8EE] px-3 py-2.5 transition hover:-translate-y-0.5 hover:border-[#FF6B4A] hover:bg-white dark:border-[#353A4E] dark:bg-[#1C1F2B] dark:hover:border-[#FF6B4A] dark:hover:bg-[#2A2E3F]"
                 >
-                  <span className="text-lg leading-none">{item.emoji}</span>
+                  <span className="text-2xl leading-none">{item.emoji}</span>
                   <div className="min-w-0">
-                    <span className="block truncate font-medium text-slate-800 dark:text-slate-100">
+                    <span className="block truncate text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
                       {item.name}
                     </span>
-                    <span className="block text-[11px] text-slate-400">№{item.id}</span>
+                    <span className="block text-[11px] font-bold text-[#5A6275] dark:text-[#A6ADC2]">
+                      №{item.id}
+                    </span>
                   </div>
                 </div>
               ))}
               {filtered.length === 0 && (
-                <p className="col-span-full py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                <p className="col-span-full py-6 text-center text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
                   По запросу «{query}» ничего не найдено.
                 </p>
               )}

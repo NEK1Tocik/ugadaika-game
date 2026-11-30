@@ -11,7 +11,6 @@ import {
   Loader2,
   RotateCcw,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react'
 import {
@@ -28,7 +27,7 @@ import type {
   DetectiveStateResponse,
   GameResultData,
 } from '../types/game'
-import { getAccentTheme } from '../utils/theme'
+import { getCategoryAccent } from '../utils/theme'
 
 interface DetectiveGameScreenProps {
   category: CategorySummary
@@ -52,7 +51,7 @@ export function DetectiveGameScreen({
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false)
   const [cheatQuery, setCheatQuery] = useState('')
 
-  const accent = getAccentTheme(category.accent_color)
+  const accent = getCategoryAccent(category.id, category.accent_color)
 
   const initSession = useCallback(async () => {
     const [sessionState, itemsRes] = await Promise.all([
@@ -140,7 +139,6 @@ export function DetectiveGameScreen({
     }
   }
 
-  // Горячие клавиши 1/2/3 для ответов Да / Нет / Не знаю
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -169,32 +167,32 @@ export function DetectiveGameScreen({
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-slate-500 dark:text-slate-400">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        <p className="text-sm font-medium">Детектив открывает досье...</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-[#5A6275] dark:text-[#A6ADC2]">
+        <Loader2 className="h-8 w-8 animate-spin text-[#F59E0B]" />
+        <p className="text-sm font-semibold">Детектив открывает досье...</p>
       </div>
     )
   }
 
   if (!gameState) {
     return (
-      <div className="mx-auto my-12 max-w-md rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
-        <AlertCircle className="mx-auto h-10 w-10 text-rose-500" />
-        <p className="mt-3 text-sm font-medium text-rose-800 dark:text-rose-200">
+      <div className="tactile-card mx-auto my-12 max-w-md p-6 text-center">
+        <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
+        <p className="mt-3 text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
           {error ?? 'Не удалось запустить игру.'}
         </p>
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-4 flex justify-center gap-2.5">
           <button
             type="button"
             onClick={() => void handleRestart()}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
+            className="tactile-btn-base tactile-btn-primary font-heading rounded-xl px-4 py-2 text-sm font-bold"
           >
             Повторить
           </button>
           <button
             type="button"
             onClick={onBackToModes}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-4 py-2 text-sm font-bold"
           >
             Назад
           </button>
@@ -216,8 +214,8 @@ export function DetectiveGameScreen({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.3 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.28 }}
       className="mx-auto flex w-full max-w-4xl flex-1 flex-col py-6"
     >
       {/* Верхняя панель управления */}
@@ -225,22 +223,22 @@ export function DetectiveGameScreen({
         <button
           type="button"
           onClick={onBackToModes}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
           К режимам
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${accent.badge}`}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className={`font-heading rounded-lg px-3 py-1 text-xs font-bold ${accent.badge}`}>
             {category.title}
           </span>
           <button
             type="button"
             onClick={() => setCheatSheetOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
           >
-            <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
+            <BookOpen className="h-3.5 w-3.5 text-[#0EA5E9]" />
             Шпаргалка: кого можно загадать?
             {cheatSheetOpen ? (
               <ChevronUp className="h-3.5 w-3.5" />
@@ -260,30 +258,30 @@ export function DetectiveGameScreen({
             exit={{ opacity: 0, height: 0 }}
             className="mb-5 overflow-hidden"
           >
-            <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="tactile-card p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Доступные объекты в категории «{category.title}» ({items.length})
+                <span className="font-heading text-xs font-bold text-[#5A6275] dark:text-[#A6ADC2]">
+                  Объекты в категории «{category.title}» ({items.length})
                 </span>
                 <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#5A6275] dark:text-[#A6ADC2]" />
                   <input
                     type="text"
                     value={cheatQuery}
                     onChange={(event) => setCheatQuery(event.target.value)}
                     placeholder="Фильтр..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pr-2.5 pl-8 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] py-1.5 pr-2.5 pl-8 text-xs font-medium text-[#1E2430] outline-none focus:border-[#F59E0B] dark:border-[#3E445B] dark:bg-[#181A22] dark:text-[#F8F5EE]"
                   />
                 </div>
               </div>
-              <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4 md:grid-cols-5">
+              <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-4 md:grid-cols-5">
                 {filteredCheatItems.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800/70"
+                    className={`flex items-center gap-2 rounded-xl border-2 border-[#1E2430]/10 bg-[#FFF8EE] px-2.5 py-1.5 text-xs dark:border-[#353A4E] dark:bg-[#1C1F2B] ${accent.tileHover}`}
                   >
-                    <span>{item.emoji}</span>
-                    <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                    <span className="text-base leading-none">{item.emoji}</span>
+                    <span className="truncate font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
                       {item.name}
                     </span>
                   </div>
@@ -294,174 +292,191 @@ export function DetectiveGameScreen({
         )}
       </AnimatePresence>
 
-      {/* Индикаторы уверенности и оставшихся вариантов */}
-      <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white/85 px-5 py-3.5 shadow-xs backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-          <span className="text-slate-600 dark:text-slate-300">
-            Осталось вариантов:{' '}
-            <strong className="text-indigo-600 dark:text-indigo-400">
-              {gameState.remaining_count}
-            </strong>{' '}
-            из {gameState.total_count}
-          </span>
-          <span className="text-slate-500 dark:text-slate-400">
-            Уверенность детектива: {Math.min(100, Math.max(0, confidencePercent))}%
-          </span>
+      {/* Счётчик подозреваемых и полоса уверенности детектива */}
+      <div className="tactile-card mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex items-center gap-3">
+          <div className="font-heading flex h-12 min-w-12 items-center justify-center rounded-2xl border-2 border-[#B45309] bg-[#F59E0B] px-3 text-xl font-extrabold text-[#1E2430]">
+            {gameState.remaining_count}
+          </div>
+          <div>
+            <p className="font-heading text-sm font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
+              Осталось вариантов
+            </p>
+            <p className="text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+              из {gameState.total_count} возможных в категории
+            </p>
+          </div>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-          <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-amber-500 via-indigo-500 to-emerald-500"
-            animate={{ width: `${Math.min(100, Math.max(4, confidencePercent))}%` }}
-            transition={{ duration: 0.35 }}
-          />
+
+        <div className="flex-1 sm:max-w-xs">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+            <span className="text-[#5A6275] dark:text-[#A6ADC2]">Уверенность сыщика</span>
+            <span className="font-heading text-[#1E2430] dark:text-[#F8F5EE]">
+              {Math.min(100, Math.max(0, confidencePercent))}%
+            </span>
+          </div>
+          <div className="h-3.5 w-full overflow-hidden rounded-full border-2 border-[#1E2430]/20 bg-[#FFF8EE] dark:border-[#3E445B] dark:bg-[#181A22]">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FF6B4A] to-[#10B981]"
+              animate={{ width: `${Math.min(100, Math.max(6, confidencePercent))}%` }}
+              transition={{ duration: 0.35 }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Основная сцена детектива */}
-      <div className="rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-xl shadow-slate-900/5 backdrop-blur-md sm:p-8 dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/30">
+      {/* Детектив с комиксным облачком */}
+      <div className="mb-6">
         <DetectiveAvatar
           mood={gameState.detective_mood}
           size="md"
           message={gameState.detective_message}
         />
+      </div>
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
-            {error}
-          </div>
-        )}
+      {error && (
+        <div className="mb-4 rounded-2xl border-2 border-[#BE123C] bg-rose-100 px-4 py-3 text-sm font-semibold text-[#9F1239] dark:bg-rose-950/60 dark:text-rose-200">
+          {error}
+        </div>
+      )}
 
-        {/* Состояние: Вопрос */}
-        {gameState.status === 'question' && gameState.question && (
-          <AnimatePresence mode="wait">
+      {/* Карточка вопроса / догадки / противоречия */}
+      <div className="tactile-card overflow-hidden">
+        <div className="h-2.5 w-full bg-[#F59E0B]" />
+
+        <div className="p-6 sm:p-8">
+          {gameState.status === 'question' && gameState.question && (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${gameState.question_number}-${gameState.question.trait_key}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22 }}
+              >
+                <div className="mb-2 flex items-center justify-between text-xs font-bold tracking-wider uppercase">
+                  <span className="font-heading text-[#B45309] dark:text-[#FBBF24]">
+                    Вопрос №{gameState.question_number}
+                  </span>
+                  <span className="hidden text-[#5A6275] sm:inline dark:text-[#A6ADC2]">
+                    Клавиши: 1 — Да · 2 — Нет · 3 — Не знаю
+                  </span>
+                </div>
+
+                <h2 className="font-heading text-2xl font-extrabold text-[#1E2430] sm:text-3xl dark:text-[#F8F5EE]">
+                  {gameState.question.text}
+                </h2>
+
+                <div className="mt-7 grid gap-3 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleAnswer('yes')}
+                    className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
+                  >
+                    <Check className="h-5 w-5 stroke-[2.5]" />
+                    Да
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleAnswer('no')}
+                    className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
+                  >
+                    <X className="h-5 w-5 stroke-[2.5]" />
+                    Нет
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleAnswer('unknown')}
+                    className="tactile-btn-base tactile-btn-amber font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
+                  >
+                    <HelpCircle className="h-5 w-5" />
+                    Не знаю
+                  </button>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          )}
+
+          {gameState.status === 'guess' && gameState.guess_item && (
             <motion.div
-              key={`${gameState.question_number}-${gameState.question.trait_key}`}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-              className="mt-7 border-t border-slate-100 pt-6 dark:border-slate-800"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
             >
-              <div className="mb-2 flex items-center justify-between text-xs font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
-                <span>Вопрос №{gameState.question_number}</span>
-                <span className="hidden text-slate-400 sm:inline">
-                  Клавиши: 1 — Да · 2 — Нет · 3 — Не знаю
+              <div className="flex flex-col items-center rounded-2xl border-2 border-[#1E2430]/15 bg-[#FFF8EE] p-6 text-center dark:border-[#353A4E] dark:bg-[#1C1F2B]">
+                <span className="font-heading -rotate-1 rounded-lg border-2 border-[#B45309] bg-[#F59E0B] px-3 py-0.5 text-xs font-extrabold text-[#1E2430] uppercase">
+                  Версия детектива
                 </span>
+                <span
+                  className="mt-4 text-6xl leading-none"
+                  role="img"
+                  aria-label={gameState.guess_item.name}
+                >
+                  {gameState.guess_item.emoji}
+                </span>
+                <h2 className="font-heading mt-3 text-3xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
+                  {gameState.guess_item.name}
+                </h2>
+                <p className="mt-1.5 max-w-md text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                  {gameState.guess_item.description}
+                </p>
+                <p className="font-heading mt-4 text-base font-bold text-[#FF6B4A]">
+                  Я угадал?
+                </p>
               </div>
 
-              <h2 className="text-xl font-bold text-slate-900 sm:text-2xl dark:text-white">
-                {gameState.question.text}
-              </h2>
-
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
                   disabled={isBusy}
-                  onClick={() => void handleAnswer('yes')}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-4 text-base font-bold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-500 disabled:opacity-60"
+                  onClick={() => void handleConfirm(true)}
+                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
-                  <Check className="h-5 w-5" />
-                  Да
+                  <Check className="h-5 w-5 stroke-[2.5]" />
+                  Да, в точку!
                 </button>
 
                 <button
                   type="button"
                   disabled={isBusy}
-                  onClick={() => void handleAnswer('no')}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-rose-600 px-5 py-4 text-base font-bold text-white shadow-md shadow-rose-500/20 transition hover:bg-rose-500 disabled:opacity-60"
+                  onClick={() => void handleConfirm(false)}
+                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
-                  <X className="h-5 w-5" />
-                  Нет
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handleAnswer('unknown')}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-base font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                >
-                  <HelpCircle className="h-5 w-5 text-amber-500" />
-                  Не знаю
+                  <X className="h-5 w-5 stroke-[2.5]" />
+                  Нет, не то
                 </button>
               </div>
             </motion.div>
-          </AnimatePresence>
-        )}
+          )}
 
-        {/* Состояние: Догадка */}
-        {gameState.status === 'guess' && gameState.guess_item && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="mt-7 border-t border-slate-100 pt-6 dark:border-slate-800"
-          >
-            <div className="flex flex-col items-center rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-6 text-center dark:border-indigo-500/30 dark:bg-indigo-500/10">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                Версия детектива
-              </span>
-              <span className="mt-4 text-6xl leading-none" role="img" aria-label={gameState.guess_item.name}>
-                {gameState.guess_item.emoji}
-              </span>
-              <h2 className="mt-3 text-2xl font-extrabold text-slate-900 dark:text-white">
-                {gameState.guess_item.name}
-              </h2>
-              <p className="mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-300">
-                {gameState.guess_item.description}
-              </p>
-              <p className="mt-4 text-sm font-bold text-indigo-700 dark:text-indigo-300">
-                Я угадал?
-              </p>
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {gameState.status === 'contradiction' && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-wrap items-center justify-center gap-3 py-2"
+            >
               <button
                 type="button"
-                disabled={isBusy}
-                onClick={() => void handleConfirm(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-md shadow-emerald-500/20 transition hover:bg-emerald-500 disabled:opacity-60"
+                onClick={() => void handleRestart()}
+                className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-extrabold"
               >
-                <Check className="h-5 w-5" />
-                Да, в точку!
+                <RotateCcw className="h-4 w-4" />
+                Начать партию заново
               </button>
-
               <button
                 type="button"
-                disabled={isBusy}
-                onClick={() => void handleConfirm(false)}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-base font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                onClick={onChangeCategory}
+                className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-bold"
               >
-                <X className="h-5 w-5 text-rose-500" />
-                Нет, не то
+                Сменить категорию
               </button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* Состояние: Противоречие */}
-        {gameState.status === 'contradiction' && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mt-7 flex flex-wrap items-center justify-center gap-3 border-t border-slate-100 pt-6 dark:border-slate-800"
-          >
-            <button
-              type="button"
-              onClick={() => void handleRestart()}
-              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-indigo-500"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Начать партию заново
-            </button>
-            <button
-              type="button"
-              onClick={onChangeCategory}
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Сменить категорию
-            </button>
-          </motion.div>
-        )}
+            </motion.div>
+          )}
+        </div>
       </div>
     </motion.div>
   )

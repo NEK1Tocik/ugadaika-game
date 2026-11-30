@@ -23,7 +23,7 @@ export function HomeModals({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E2430]/55 p-4"
           onClick={onClose}
         >
           <motion.div
@@ -32,34 +32,34 @@ export function HomeModals({
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.2 }}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            className="tactile-card w-full max-w-md overflow-hidden p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 {activeModal === 'stats' && (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#0369A1] bg-[#0EA5E9] text-white">
                     <BarChart3 className="h-5 w-5" />
                   </div>
                 )}
                 {activeModal === 'achievements' && (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#B45309] bg-[#F59E0B] text-[#1E2430]">
                     <Award className="h-5 w-5" />
                   </div>
                 )}
                 {activeModal === 'settings' && (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#047857] bg-[#10B981] text-white">
                     <Settings className="h-5 w-5" />
                   </div>
                 )}
 
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  <h3 className="font-heading text-xl font-bold text-[#1E2430] dark:text-[#F8F5EE]">
                     {activeModal === 'stats' && 'Статистика'}
                     {activeModal === 'achievements' && 'Достижения'}
                     {activeModal === 'settings' && 'Настройки'}
                   </h3>
                   {activeModal !== 'settings' && (
-                    <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="mt-0.5 inline-block rounded-md bg-[#FFF3DC] px-2 py-0.5 text-[11px] font-bold text-[#B45309] dark:bg-[#353A4E] dark:text-[#FBBF24]">
                       Будет подключено на следующем этапе
                     </span>
                   )}
@@ -70,54 +70,50 @@ export function HomeModals({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть окно"
-                className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
+                className="tactile-btn-base tactile-btn-neutral flex h-9 w-9 items-center justify-center rounded-xl"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="mt-5">
               {activeModal === 'stats' && (
-                <div className="space-y-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
-                  <p>
-                    Здесь будет отображаться история ваших партий, процент побед, любимая
-                    категория и статистика по каждому из трёх режимов на базе SQLite.
-                  </p>
+                <div className="rounded-2xl border-2 border-dashed border-[#1E2430]/20 bg-[#FFF8EE] p-4 text-sm font-medium text-[#5A6275] dark:border-[#3E445B] dark:bg-[#1C1F2B] dark:text-[#A6ADC2]">
+                  Здесь появится журнал ваших расследований: количество побед, любимая категория,
+                  серии игр и статистика по каждому из трёх режимов на базе SQLite.
                 </div>
               )}
 
               {activeModal === 'achievements' && (
-                <div className="space-y-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
-                  <p>
-                    Система наград и игровых вех (первая победа, быстрое угадывание, серии игр во
-                    всех категориях) появится на следующем этапе разработки.
-                  </p>
+                <div className="rounded-2xl border-2 border-dashed border-[#1E2430]/20 bg-[#FFF8EE] p-4 text-sm font-medium text-[#5A6275] dark:border-[#3E445B] dark:bg-[#1C1F2B] dark:text-[#A6ADC2]">
+                  Здесь откроется витрина наград сыщика: медали за быстрое угадывание, серии побед
+                  и прохождение всех категорий.
                 </div>
               )}
 
               {activeModal === 'settings' && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/60">
+                  <div className="flex items-center justify-between rounded-2xl border-2 border-[#1E2430]/15 bg-[#FFF8EE] px-4 py-3.5 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        Оформление интерфейса
+                      <p className="font-heading text-sm font-bold text-[#1E2430] dark:text-[#F8F5EE]">
+                        Тема оформления
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {isDark ? 'Включена тёмная тема' : 'Включена светлая тема'}
+                      <p className="text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                        {isDark ? 'Вечерний клуб детективов' : 'Тёплое детективное бюро'}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={onToggleTheme}
-                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-500"
+                      className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold"
                     >
                       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                       {isDark ? 'Светлая' : 'Тёмная'}
                     </button>
                   </div>
 
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
-                    Тумблер звуковых эффектов и сохранение настроек в SQLite будут добавлены на
+                  <div className="rounded-2xl border-2 border-dashed border-[#1E2430]/20 bg-[#FFF8EE] px-4 py-3 text-xs font-medium text-[#5A6275] dark:border-[#3E445B] dark:bg-[#1C1F2B] dark:text-[#A6ADC2]">
+                    Переключатель звуковых эффектов и сохранение настроек в базе данных появятся на
                     следующем этапе.
                   </div>
                 </div>
@@ -128,7 +124,7 @@ export function HomeModals({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+                className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-5 py-2.5 text-sm font-bold"
               >
                 Закрыть
               </button>
