@@ -34,6 +34,7 @@ export interface CatalogItem {
   description: string
   interesting_fact: string
   emoji: string
+  image_url: string
   hints: string[]
   traits: Record<string, boolean>
 }

@@ -29,6 +29,7 @@ class DetectiveSession:
     total_count: int
     candidates: list[CatalogItem]
     asked_traits: set[str] = field(default_factory=set)
+    rejected_ids: set[int] = field(default_factory=set)
     current_trait: str | None = None
     current_guess: CatalogItem | None = None
     question_number: int = 0
@@ -199,8 +200,11 @@ class DetectiveEngine:
             )
 
         # Reject current guess and continue searching among remaining candidates.
+        session.rejected_ids.add(guessed_item.id)
         session.candidates = [
-            item for item in session.candidates if item.id != guessed_item.id
+            item
+            for item in session.candidates
+            if item.id != guessed_item.id and item.id not in session.rejected_ids
         ]
         session.current_guess = None
         remaining = len(session.candidates)
@@ -320,10 +324,10 @@ class DetectiveEngine:
                 "thinking",
                 f"Ничего страшного, пропустим этот вопрос. В списке по-прежнему вариантов: {remaining}.",
             )
-        if remaining <= 3:
+        if remaining <= 4:
             return (
                 "excited",
-                f"Я совсем близко к разгадке! Осталось вариантов: {remaining}.",
+                f"Круг подозреваемых сузился до {remaining}! Я совсем близко к разгадке!",
             )
         if remaining <= max(6, total // 3):
             return (

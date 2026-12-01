@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { DetectiveMood } from '../types/game'
 
@@ -149,6 +150,51 @@ const SIZE_CLASSES = {
   sm: 'h-24 w-24',
   md: 'h-32 w-32 sm:h-36 sm:w-36',
   lg: 'h-40 w-40 sm:h-44 sm:w-44',
+}
+
+function getPrefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function TypewriterText({ text }: { text: string }) {
+  const [visibleCount, setVisibleCount] = useState<number>(() =>
+    getPrefersReducedMotion() ? text.length : 0,
+  )
+
+  useEffect(() => {
+    if (getPrefersReducedMotion()) return
+    const timer = window.setInterval(() => {
+      setVisibleCount((prev) => {
+        if (prev >= text.length) {
+          window.clearInterval(timer)
+          return prev
+        }
+        return prev + 1
+      })
+    }, 19)
+    return () => window.clearInterval(timer)
+  }, [text])
+
+  const isTyping = visibleCount < text.length
+
+  return (
+    <p
+      onClick={() => setVisibleCount(text.length)}
+      title={isTyping ? 'Нажмите, чтобы показать реплику целиком' : undefined}
+      className={`text-sm leading-relaxed font-medium text-[#1E2430] sm:text-base dark:text-[#F8F5EE] ${
+        isTyping ? 'cursor-pointer' : ''
+      }`}
+    >
+      {text.slice(0, visibleCount)}
+      {isTyping && (
+        <span
+          aria-hidden="true"
+          className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#FF6B4A] align-middle"
+        />
+      )}
+    </p>
+  )
 }
 
 export function DetectiveAvatar({
@@ -453,11 +499,7 @@ export function DetectiveAvatar({
                 {headline}
               </h1>
             )}
-            {message && (
-              <p className="text-sm leading-relaxed font-medium text-[#1E2430] sm:text-base dark:text-[#F8F5EE]">
-                {message}
-              </p>
-            )}
+            {message && <TypewriterText key={message} text={message} />}
           </motion.div>
         </AnimatePresence>
       )}

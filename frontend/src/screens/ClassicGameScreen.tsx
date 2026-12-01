@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  AlertCircle,
   ArrowLeft,
   Check,
   Loader2,
@@ -17,6 +16,7 @@ import {
   submitClassicGuess,
 } from '../api/client'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { ErrorRecoveryCard } from '../components/ErrorRecoveryCard'
 import type {
   BinaryCard,
   CategoryItemSummary,
@@ -131,49 +131,73 @@ export function ClassicGameScreen({
     setZeroError(null)
   }
 
-  const handleCardAnswer = async (present: boolean) => {
-    if (isSubmitting) return
-    const nextAnswers = [...answers, present]
-    setSearchQuery('')
+  const handleCardAnswer = useCallback(
+    async (present: boolean) => {
+      if (isSubmitting) return
+      const nextAnswers = [...answers, present]
+      setSearchQuery('')
 
-    if (step < cards.length) {
-      playCardFlip()
-      setAnswers(nextAnswers)
-      setStep((prev) => prev + 1)
-      return
-    }
-
-    setIsSubmitting(true)
-    setZeroError(null)
-    try {
-      const response = await submitClassicGuess(category.id, nextAnswers)
-      playSuccess()
-      const durationSeconds =
-        startedAtRef.current !== null
-          ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
-          : 0
-      onComplete({
-        mode: 'classic',
-        category,
-        item: response.item,
-        outcome: 'won',
-        detectiveMood: response.detective_mood,
-        detectiveMessage: response.detective_message,
-        statLabel: `Угадано за 5 карточек (№${response.guessed_number})`,
-        stepsCount: cards.length,
-        durationSeconds,
-      })
-    } catch (error) {
-      playError()
-      if (error instanceof ApiError) {
-        setZeroError(error.message)
-      } else {
-        setZeroError('Не удалось определить объект. Попробуйте ещё раз.')
+      if (step < cards.length) {
+        playCardFlip()
+        setAnswers(nextAnswers)
+        setStep((prev) => prev + 1)
+        return
       }
-    } finally {
-      setIsSubmitting(false)
+
+      setIsSubmitting(true)
+      setZeroError(null)
+      try {
+        const response = await submitClassicGuess(category.id, nextAnswers)
+        playSuccess()
+        const durationSeconds =
+          startedAtRef.current !== null
+            ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+            : 0
+        onComplete({
+          mode: 'classic',
+          category,
+          item: response.item,
+          outcome: 'won',
+          detectiveMood: response.detective_mood,
+          detectiveMessage: response.detective_message,
+          statLabel: `Угадано за 5 карточек (№${response.guessed_number})`,
+          stepsCount: cards.length,
+          durationSeconds,
+        })
+      } catch (error) {
+        playError()
+        if (error instanceof ApiError) {
+          setZeroError(error.message)
+        } else {
+          setZeroError('Не удалось определить объект. Попробуйте ещё раз.')
+        }
+      } finally {
+        setIsSubmitting(false)
+      }
+    },
+    [answers, cards.length, category, isSubmitting, onComplete, step],
+  )
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
+      ) {
+        return
+      }
+      if (step < 1 || step > cards.length || zeroError || isSubmitting) return
+      if (event.key === '1' || event.key === 'ArrowLeft') {
+        event.preventDefault()
+        void handleCardAnswer(true)
+      } else if (event.key === '2' || event.key === 'ArrowRight') {
+        event.preventDefault()
+        void handleCardAnswer(false)
+      }
     }
-  }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [cards.length, handleCardAnswer, isSubmitting, step, zeroError])
 
   const currentCard = step >= 1 && step <= cards.length ? cards[step - 1] : null
 
@@ -198,28 +222,11 @@ export function ClassicGameScreen({
 
   if (loadError) {
     return (
-      <div className="tactile-card mx-auto my-12 max-w-md p-6 text-center">
-        <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
-        <p className="mt-3 text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
-          {loadError}
-        </p>
-        <div className="mt-4 flex justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRetryLoad()}
-            className="tactile-btn-base tactile-btn-primary font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Повторить
-          </button>
-          <button
-            type="button"
-            onClick={onBackToModes}
-            className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Назад
-          </button>
-        </div>
-      </div>
+      <ErrorRecoveryCard
+        detail={loadError}
+        onRetry={() => void handleRetryLoad()}
+        onGoHome={onBackToModes}
+      />
     )
   }
 
@@ -421,20 +428,26 @@ export function ClassicGameScreen({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => void handleCardAnswer(true)}
-                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
                   <Check className="h-5 w-5 stroke-[2.5]" />
-                  Да, он есть здесь
+                  <span>Да, он есть здесь</span>
+                  <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                    1 / ←
+                  </kbd>
                 </button>
 
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => void handleCardAnswer(false)}
-                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
                   <X className="h-5 w-5 stroke-[2.5]" />
-                  Нет, его здесь нет
+                  <span>Нет, его здесь нет</span>
+                  <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                    2 / →
+                  </kbd>
                 </button>
               </div>
             </div>

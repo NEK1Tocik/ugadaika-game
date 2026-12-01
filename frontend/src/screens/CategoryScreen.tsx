@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { ErrorRecoveryCard } from '../components/ErrorRecoveryCard'
 import type { CategorySummary } from '../types/game'
 import { playClick } from '../utils/sound'
 import { getCategoryAccent, getCategoryIcon } from '../utils/theme'
@@ -64,23 +65,11 @@ export function CategoryScreen({
       )}
 
       {!isLoading && error && (
-        <div className="tactile-card mx-auto max-w-lg p-6 text-center">
-          <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
-          <h2 className="font-heading mt-3 text-lg font-bold text-[#1E2430] dark:text-[#F8F5EE]">
-            Не удалось загрузить категории
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
-            {error}
-          </p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="tactile-btn-base tactile-btn-primary font-heading mt-5 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Повторить попытку
-          </button>
-        </div>
+        <ErrorRecoveryCard
+          detail={error}
+          onRetry={onRetry}
+          onGoHome={onBack}
+        />
       )}
 
       {!isLoading && !error && (

@@ -10,6 +10,7 @@ class CatalogItem(BaseModel):
     description: str = Field(min_length=1)
     interesting_fact: str = Field(min_length=1)
     emoji: str = Field(min_length=1)
+    image_url: str = ""
     hints: list[str] = Field(min_length=4, max_length=4)
     traits: dict[str, bool]
 
@@ -41,6 +42,8 @@ class CategoryCatalog(BaseModel):
                     f"Item '{item.name}' in '{self.id}' has mismatched traits: "
                     f"missing={missing}, extra={extra}"
                 )
+            if not item.image_url:
+                item.image_url = f"/illustrations/{self.id}/{item.id}.svg"
         return self
 
 

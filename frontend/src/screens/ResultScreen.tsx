@@ -7,7 +7,9 @@ import {
   SlidersHorizontal,
   Trophy,
 } from 'lucide-react'
+import { ConfettiBurst } from '../components/ConfettiBurst'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { ItemPoster } from '../components/ItemPoster'
 import type { GameResultData } from '../types/game'
 import { playClick } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
@@ -44,6 +46,8 @@ export function ResultScreen({
       transition={{ duration: 0.32 }}
       className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center py-6"
     >
+      <ConfettiBurst active={isWon} />
+
       <div className="mb-6">
         <DetectiveAvatar
           mood={result.detectiveMood}
@@ -68,26 +72,10 @@ export function ResultScreen({
           </div>
         </div>
 
-        <div className="grid gap-6 p-6 sm:grid-cols-[210px_1fr] sm:p-8">
-          {/* Красочный постер объекта */}
+        <div className="grid gap-6 p-6 sm:grid-cols-[290px_1fr] sm:p-8">
+          {/* Красочный векторный постер объекта */}
           <div className="flex flex-col items-center justify-center">
-            <motion.div
-              initial={{ scale: 0.78, rotate: -6 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 14 }}
-              className={`flex h-48 w-48 flex-col items-center justify-center rounded-3xl border-2 border-[#1E2430] shadow-[0_6px_0_rgba(30,36,48,0.16)] dark:border-[#3E445B] ${accent.posterBg}`}
-            >
-              <span
-                className="text-7xl leading-none select-none"
-                role="img"
-                aria-label={result.item.name}
-              >
-                {result.item.emoji}
-              </span>
-              <span className="font-heading mt-3 rounded-lg border-2 border-[#1E2430]/20 bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#1E2430] dark:border-[#3E445B] dark:bg-[#232634] dark:text-[#F8F5EE]">
-                №{result.item.id}
-              </span>
-            </motion.div>
+            <ItemPoster item={result.item} className="w-full max-w-[290px]" />
           </div>
 
           {/* Описание и заметка «Интересный факт» */}

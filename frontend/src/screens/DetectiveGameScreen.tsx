@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  AlertCircle,
   ArrowLeft,
   BookOpen,
   Check,
@@ -14,12 +13,15 @@ import {
   X,
 } from 'lucide-react'
 import {
+  ApiError,
   answerDetectiveQuestion,
   confirmDetectiveGuess,
   fetchCategoryItems,
   startDetectiveGame,
 } from '../api/client'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { ErrorRecoveryCard } from '../components/ErrorRecoveryCard'
+import { ItemPoster } from '../components/ItemPoster'
 import type {
   CategoryItemSummary,
   CategorySummary,
@@ -48,6 +50,7 @@ export function DetectiveGameScreen({
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sessionLost, setSessionLost] = useState(false)
 
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false)
   const [cheatQuery, setCheatQuery] = useState('')
@@ -89,6 +92,7 @@ export function DetectiveGameScreen({
     playClick()
     setIsLoading(true)
     setError(null)
+    setSessionLost(false)
     try {
       const data = await initSession()
       startedAtRef.current = performance.now()
@@ -117,6 +121,9 @@ export function DetectiveGameScreen({
         setGameState(nextState)
       } catch (err) {
         playError()
+        if (err instanceof ApiError && (err.status === 404 || err.status === 0)) {
+          setSessionLost(true)
+        }
         setError(err instanceof Error ? err.message : 'Ошибка при отправке ответа.')
       } finally {
         setIsBusy(false)
@@ -125,44 +132,50 @@ export function DetectiveGameScreen({
     [gameState, isBusy],
   )
 
-  const handleConfirm = async (confirmed: boolean) => {
-    if (!gameState || isBusy || gameState.status !== 'guess') return
-    setIsBusy(true)
-    setError(null)
-    try {
-      const nextState = await confirmDetectiveGuess(gameState.session_id, confirmed)
-      if (nextState.status === 'won' && nextState.guess_item) {
-        const durationSeconds =
-          startedAtRef.current !== null
-            ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
-            : 0
-        onComplete({
-          mode: 'detective',
-          category,
-          item: nextState.guess_item,
-          outcome: 'won',
-          detectiveMood: nextState.detective_mood,
-          detectiveMessage: nextState.detective_message,
-          statLabel: `Раскрыто за ${nextState.question_number} вопр.`,
-          stepsCount: nextState.question_number,
-          sessionId: nextState.session_id,
-          durationSeconds,
-        })
-        return
-      }
-      if (nextState.status === 'contradiction') {
+  const handleConfirm = useCallback(
+    async (confirmed: boolean) => {
+      if (!gameState || isBusy || gameState.status !== 'guess') return
+      setIsBusy(true)
+      setError(null)
+      try {
+        const nextState = await confirmDetectiveGuess(gameState.session_id, confirmed)
+        if (nextState.status === 'won' && nextState.guess_item) {
+          const durationSeconds =
+            startedAtRef.current !== null
+              ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+              : 0
+          onComplete({
+            mode: 'detective',
+            category,
+            item: nextState.guess_item,
+            outcome: 'won',
+            detectiveMood: nextState.detective_mood,
+            detectiveMessage: nextState.detective_message,
+            statLabel: `Раскрыто за ${nextState.question_number} вопр.`,
+            stepsCount: nextState.question_number,
+            sessionId: nextState.session_id,
+            durationSeconds,
+          })
+          return
+        }
+        if (nextState.status === 'contradiction') {
+          playError()
+        } else {
+          playClick()
+        }
+        setGameState(nextState)
+      } catch (err) {
         playError()
-      } else {
-        playClick()
+        if (err instanceof ApiError && (err.status === 404 || err.status === 0)) {
+          setSessionLost(true)
+        }
+        setError(err instanceof Error ? err.message : 'Ошибка подтверждения догадки.')
+      } finally {
+        setIsBusy(false)
       }
-      setGameState(nextState)
-    } catch (err) {
-      playError()
-      setError(err instanceof Error ? err.message : 'Ошибка подтверждения догадки.')
-    } finally {
-      setIsBusy(false)
-    }
-  }
+    },
+    [category, gameState, isBusy, onComplete],
+  )
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -172,14 +185,32 @@ export function DetectiveGameScreen({
       ) {
         return
       }
-      if (!gameState || gameState.status !== 'question' || isBusy) return
-      if (event.key === '1') void handleAnswer('yes')
-      if (event.key === '2') void handleAnswer('no')
-      if (event.key === '3') void handleAnswer('unknown')
+      if (!gameState || isBusy || sessionLost) return
+
+      if (gameState.status === 'question') {
+        if (event.key === '1') {
+          event.preventDefault()
+          void handleAnswer('yes')
+        } else if (event.key === '2') {
+          event.preventDefault()
+          void handleAnswer('no')
+        } else if (event.key === '3') {
+          event.preventDefault()
+          void handleAnswer('unknown')
+        }
+      } else if (gameState.status === 'guess') {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          void handleConfirm(true)
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          void handleConfirm(false)
+        }
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [gameState, isBusy, handleAnswer])
+  }, [gameState, handleAnswer, handleConfirm, isBusy, sessionLost])
 
   const filteredCheatItems = useMemo(() => {
     const q = cheatQuery.trim().toLowerCase()
@@ -199,30 +230,13 @@ export function DetectiveGameScreen({
     )
   }
 
-  if (!gameState) {
+  if (!gameState || sessionLost) {
     return (
-      <div className="tactile-card mx-auto my-12 max-w-md p-6 text-center">
-        <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
-        <p className="mt-3 text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
-          {error ?? 'Не удалось запустить игру.'}
-        </p>
-        <div className="mt-4 flex justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRestart()}
-            className="tactile-btn-base tactile-btn-primary font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Повторить
-          </button>
-          <button
-            type="button"
-            onClick={onBackToModes}
-            className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Назад
-          </button>
-        </div>
-      </div>
+      <ErrorRecoveryCard
+        detail={error ?? undefined}
+        onRestart={() => void handleRestart()}
+        onGoHome={onBackToModes}
+      />
     )
   }
 
@@ -400,7 +414,10 @@ export function DetectiveGameScreen({
                     className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
                   >
                     <Check className="h-5 w-5 stroke-[2.5]" />
-                    Да
+                    <span>Да</span>
+                    <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                      1
+                    </kbd>
                   </button>
 
                   <button
@@ -410,7 +427,10 @@ export function DetectiveGameScreen({
                     className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
                   >
                     <X className="h-5 w-5 stroke-[2.5]" />
-                    Нет
+                    <span>Нет</span>
+                    <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                      2
+                    </kbd>
                   </button>
 
                   <button
@@ -420,7 +440,10 @@ export function DetectiveGameScreen({
                     className="tactile-btn-base tactile-btn-amber font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-base font-extrabold"
                   >
                     <HelpCircle className="h-5 w-5" />
-                    Не знаю
+                    <span>Не знаю</span>
+                    <kbd className="hidden rounded-md border border-[#1E2430]/25 bg-black/10 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                      3
+                    </kbd>
                   </button>
                 </div>
               </motion.div>
@@ -436,14 +459,11 @@ export function DetectiveGameScreen({
                 <span className="font-heading -rotate-1 rounded-lg border-2 border-[#B45309] bg-[#F59E0B] px-3 py-0.5 text-xs font-extrabold text-[#1E2430] uppercase">
                   Версия детектива
                 </span>
-                <span
-                  className="mt-4 text-6xl leading-none"
-                  role="img"
-                  aria-label={gameState.guess_item.name}
-                >
-                  {gameState.guess_item.emoji}
-                </span>
-                <h2 className="font-heading mt-3 text-3xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
+                <ItemPoster
+                  item={gameState.guess_item}
+                  className="mt-4 w-full max-w-[300px]"
+                />
+                <h2 className="font-heading mt-4 text-3xl font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
                   {gameState.guess_item.name}
                 </h2>
                 <p className="mt-1.5 max-w-md text-sm font-medium text-[#5A6275] dark:text-[#A6ADC2]">
@@ -459,20 +479,26 @@ export function DetectiveGameScreen({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleConfirm(true)}
-                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                  className="tactile-btn-base tactile-btn-emerald font-heading inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
                   <Check className="h-5 w-5 stroke-[2.5]" />
-                  Да, в точку!
+                  <span>Да, в точку!</span>
+                  <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                    Enter
+                  </kbd>
                 </button>
 
                 <button
                   type="button"
                   disabled={isBusy}
                   onClick={() => void handleConfirm(false)}
-                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-base font-extrabold"
+                  className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center justify-center gap-2.5 rounded-2xl px-6 py-4 text-base font-extrabold"
                 >
                   <X className="h-5 w-5 stroke-[2.5]" />
-                  Нет, не то
+                  <span>Нет, не то</span>
+                  <kbd className="hidden rounded-md border border-white/40 bg-black/15 px-1.5 py-0.5 text-[11px] font-bold sm:inline-flex">
+                    Esc
+                  </kbd>
                 </button>
               </div>
             </motion.div>

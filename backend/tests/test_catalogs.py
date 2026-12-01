@@ -1,4 +1,14 @@
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
 from app.services.catalog_service import CatalogService
+
+ILLUSTRATIONS_DIR = (
+    Path(__file__).resolve().parent.parent.parent
+    / "frontend"
+    / "public"
+    / "illustrations"
+)
 
 
 def test_all_three_categories_loaded() -> None:
@@ -23,6 +33,12 @@ def test_catalog_items_completeness_and_unique_trait_vectors() -> None:
             assert item.description.strip()
             assert item.interesting_fact.strip()
             assert item.emoji.strip()
+            assert item.image_url == f"/illustrations/{catalog.id}/{item.id}.svg"
+
+            svg_file = ILLUSTRATIONS_DIR / catalog.id / f"{item.id}.svg"
+            assert svg_file.exists(), f"Missing SVG file: {svg_file}"
+            ET.fromstring(svg_file.read_text(encoding="utf-8"))
+
             assert len(item.hints) == 4
             assert all(h.strip() for h in item.hints)
             assert set(item.traits.keys()) == question_keys

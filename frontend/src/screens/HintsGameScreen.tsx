@@ -1,7 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  AlertCircle,
   ArrowLeft,
   Flag,
   Lightbulb,
@@ -9,12 +8,14 @@ import {
   Send,
 } from 'lucide-react'
 import {
+  ApiError,
   giveUpHintsGame,
   requestNextHint,
   startHintsGame,
   submitHintsGuess,
 } from '../api/client'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { ErrorRecoveryCard } from '../components/ErrorRecoveryCard'
 import type {
   CategorySummary,
   GameResultData,
@@ -59,6 +60,7 @@ export function HintsGameScreen({
   const [apiError, setApiError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
+  const [sessionLost, setSessionLost] = useState(false)
   const startedAtRef = useRef<number | null>(null)
 
   const accent = getCategoryAccent(category.id, category.accent_color)
@@ -93,8 +95,10 @@ export function HintsGameScreen({
   const handleRetryStart = async () => {
     setIsLoading(true)
     setApiError(null)
+    setSessionLost(false)
     try {
       const state = await initSession()
+      startedAtRef.current = performance.now()
       setGameState(state)
     } catch (err) {
       setApiError(
@@ -147,6 +151,9 @@ export function HintsGameScreen({
       setGuessInput('')
     } catch (err) {
       playError()
+      if (err instanceof ApiError && (err.status === 404 || err.status === 0)) {
+        setSessionLost(true)
+      }
       setApiError(err instanceof Error ? err.message : 'Ошибка проверки ответа.')
     } finally {
       setIsBusy(false)
@@ -163,6 +170,9 @@ export function HintsGameScreen({
       setGameState(nextState)
     } catch (err) {
       playError()
+      if (err instanceof ApiError && (err.status === 404 || err.status === 0)) {
+        setSessionLost(true)
+      }
       setApiError(err instanceof Error ? err.message : 'Не удалось открыть подсказку.')
     } finally {
       setIsBusy(false)
@@ -197,6 +207,9 @@ export function HintsGameScreen({
       setGameState(lostState)
     } catch (err) {
       playError()
+      if (err instanceof ApiError && (err.status === 404 || err.status === 0)) {
+        setSessionLost(true)
+      }
       setApiError(err instanceof Error ? err.message : 'Не удалось завершить партию.')
     } finally {
       setIsBusy(false)
@@ -212,30 +225,13 @@ export function HintsGameScreen({
     )
   }
 
-  if (!gameState) {
+  if (!gameState || sessionLost) {
     return (
-      <div className="tactile-card mx-auto my-12 max-w-md p-6 text-center">
-        <AlertCircle className="mx-auto h-10 w-10 text-[#F43F5E]" />
-        <p className="mt-3 text-sm font-semibold text-[#1E2430] dark:text-[#F8F5EE]">
-          {apiError ?? 'Не удалось запустить игру.'}
-        </p>
-        <div className="mt-4 flex justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void handleRetryStart()}
-            className="tactile-btn-base tactile-btn-primary font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Повторить
-          </button>
-          <button
-            type="button"
-            onClick={onBackToModes}
-            className="tactile-btn-base tactile-btn-neutral font-heading rounded-xl px-4 py-2 text-sm font-bold"
-          >
-            Назад
-          </button>
-        </div>
-      </div>
+      <ErrorRecoveryCard
+        detail={apiError ?? undefined}
+        onRestart={() => void handleRetryStart()}
+        onGoHome={onBackToModes}
+      />
     )
   }
 
