@@ -200,3 +200,53 @@ export interface ResetStatsResponse {
   status: string
   stats: StatsSummary
 }
+
+export type BadgeIcon =
+  | 'search'
+  | 'shield'
+  | 'compass'
+  | 'key'
+  | 'crown'
+  | 'feather'
+
+export type ProfileAccentColor =
+  | 'coral'
+  | 'emerald'
+  | 'sky'
+  | 'amber'
+  | 'rose'
+  | 'teal'
+
+export interface UserProfile {
+  id: number
+  username: string
+  display_name: string
+  badge_icon: BadgeIcon
+  accent_color: ProfileAccentColor
+  created_at: string
+}
+
+export interface AuthResponse {
+  access_token: string
+  token_type: 'bearer'
+  user: UserProfile
+  migrated_games_count: number
+}
+
+export interface RegisterPayload {
+  username: string
+  display_name: string
+  password: string
+  guest_id?: string
+}
+
+export interface LoginPayload {
+  username: string
+  password: string
+}
+
+export interface UpdateProfilePayload {
+  display_name?: string
+  badge_icon?: BadgeIcon
+  accent_color?: ProfileAccentColor
+}

@@ -1,3 +1,4 @@
+from app.routes.auth import router as auth_router
 from app.routes.categories import router as categories_router
 from app.routes.classic import router as classic_router
 from app.routes.detective import router as detective_router
@@ -5,6 +6,7 @@ from app.routes.hints import router as hints_router
 from app.routes.stats import router as stats_router
 
 __all__ = [
+    "auth_router",
     "categories_router",
     "classic_router",
     "detective_router",

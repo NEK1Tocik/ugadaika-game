@@ -1,9 +1,17 @@
 import { motion } from 'framer-motion'
 import { Award, BarChart3, ChevronRight, Play, Settings } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { useAuth } from '../context/useAuth'
 import { playClick } from '../utils/sound'
 
-export type HomeModalType = 'stats' | 'achievements' | 'settings' | null
+export type HomeModalType =
+  | 'stats'
+  | 'achievements'
+  | 'settings'
+  | 'auth-login'
+  | 'auth-register'
+  | 'profile'
+  | null
 
 interface HomeScreenProps {
   onStartGame: () => void
@@ -11,6 +19,16 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
+  const { user } = useAuth()
+
+  const greetingHeadline = user
+    ? `С возвращением, ${user.display_name}!`
+    : 'Привет! Я Шерлок-Бит'
+
+  const greetingMessage = user
+    ? 'Новое дело уже на столе. Выберите категорию и режим — проверим вашу дедукцию и пополним коллекцию наград!'
+    : 'Загадайте животное, город или имя — я вычислю его за пару шагов по бинарным карточкам, раскрою с помощью хитрых вопросов или проверю вашу интуицию по подсказкам!'
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -30,10 +48,10 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
 
           <div className="mt-2 flex flex-col gap-6">
             <DetectiveAvatar
-              mood="curious"
+              mood={user ? 'confident' : 'curious'}
               size="lg"
-              headline="Привет! Я Шерлок-Бит"
-              message="Загадайте животное, город или имя — я вычислю его за пару шагов по бинарным карточкам, раскрою с помощью хитрых вопросов или проверю вашу интуицию по подсказкам!"
+              headline={greetingHeadline}
+              message={greetingMessage}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-[#1E2430]/10 pt-5 dark:border-[#353A4E]">
@@ -127,6 +145,24 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
             <ChevronRight className="h-4 w-4 text-[#5A6275] transition-transform group-hover:translate-x-0.5 dark:text-[#A6ADC2]" />
           </motion.button>
         </section>
+
+        {/* Ненавязчивая подсказка для гостя без блокировки входа в игру */}
+        {!user && (
+          <p className="text-center text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+            Вы играете как гость — можно{' '}
+            <button
+              type="button"
+              onClick={() => {
+                playClick()
+                onOpenModal('auth-register')
+              }}
+              className="font-heading font-bold text-[#FF6B4A] underline decoration-2 underline-offset-2 transition hover:text-[#C94326] dark:hover:text-[#FF8A70]"
+            >
+              создать досье
+            </button>
+            , чтобы сохранить прогресс и настроить удостоверение сыщика.
+          </p>
+        )}
       </div>
     </motion.div>
   )

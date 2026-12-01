@@ -1,3 +1,12 @@
+from app.models.auth import (
+    AuthResponse,
+    BadgeIcon,
+    LoginRequest,
+    ProfileAccentColor,
+    RegisterRequest,
+    UpdateProfileRequest,
+    UserProfile,
+)
 from app.models.catalog import (
     CategoriesResponse,
     CatalogItem,
@@ -39,6 +48,8 @@ from app.models.stats import (
 __all__ = [
     "AchievementItem",
     "AchievementsResponse",
+    "AuthResponse",
+    "BadgeIcon",
     "BinaryCard",
     "CatalogItem",
     "CategoriesResponse",
@@ -62,10 +73,15 @@ __all__ = [
     "HintsStartRequest",
     "HintsStateResponse",
     "HintsStatus",
+    "LoginRequest",
     "ModeRuleInfo",
     "ModeStatsItem",
+    "ProfileAccentColor",
     "RecordGameRequest",
     "RecordGameResponse",
+    "RegisterRequest",
     "ResetStatsResponse",
     "StatsSummary",
+    "UpdateProfileRequest",
+    "UserProfile",
 ]

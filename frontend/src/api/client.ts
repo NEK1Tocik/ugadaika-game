@@ -1,5 +1,6 @@
 import type {
   AchievementsResponse,
+  AuthResponse,
   CategoriesResponse,
   CategoryItemsResponse,
   ClassicCardsResponse,
@@ -8,11 +9,47 @@ import type {
   DetectiveStateResponse,
   HealthResponse,
   HintsStateResponse,
+  LoginPayload,
   RecordGamePayload,
   RecordGameResponse,
+  RegisterPayload,
   ResetStatsResponse,
   StatsSummary,
+  UpdateProfilePayload,
+  UserProfile,
 } from '../types/game'
+
+const GUEST_ID_KEY = 'ugadaika_guest_id'
+const TOKEN_KEY = 'ugadaika_token'
+
+export function getOrCreateGuestId(): string {
+  if (typeof window === 'undefined') return 'default-guest'
+  const existing = window.localStorage.getItem(GUEST_ID_KEY)
+  if (existing && existing.trim()) {
+    return existing
+  }
+  const generated =
+    typeof window.crypto !== 'undefined' && typeof window.crypto.randomUUID === 'function'
+      ? window.crypto.randomUUID()
+      : `guest-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  window.localStorage.setItem(GUEST_ID_KEY, generated)
+  return generated
+}
+
+export function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null
+  const token = window.localStorage.getItem(TOKEN_KEY)
+  return token && token.trim() ? token : null
+}
+
+export function setStoredToken(token: string | null): void {
+  if (typeof window === 'undefined') return
+  if (token) {
+    window.localStorage.setItem(TOKEN_KEY, token)
+  } else {
+    window.localStorage.removeItem(TOKEN_KEY)
+  }
+}
 
 export class ApiError extends Error {
   status: number
@@ -25,14 +62,22 @@ export class ApiError extends Error {
 }
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  headers.set('X-Guest-Id', getOrCreateGuestId())
+
+  const token = getStoredToken()
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
   let response: Response
   try {
     response = await fetch(path, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...init?.headers,
-      },
       ...init,
+      headers,
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
@@ -47,9 +92,13 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let detail = `Ошибка сервера (HTTP ${response.status})`
     try {
-      const errorBody = (await response.json()) as { detail?: string }
+      const errorBody = (await response.json()) as {
+        detail?: string | Array<{ msg?: string }>
+      }
       if (typeof errorBody.detail === 'string' && errorBody.detail.trim()) {
         detail = errorBody.detail
+      } else if (Array.isArray(errorBody.detail) && errorBody.detail[0]?.msg) {
+        detail = errorBody.detail[0].msg.replace(/^Value error,\s*/i, '')
       }
     } catch {
       // Ignore non-JSON error body and keep fallback message.
@@ -193,5 +242,33 @@ export function fetchAchievements(
 export function resetStatistics(): Promise<ResetStatsResponse> {
   return apiRequest<ResetStatsResponse>('/api/stats/reset', {
     method: 'POST',
+  })
+}
+
+export function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...payload,
+      guest_id: payload.guest_id ?? getOrCreateGuestId(),
+    }),
+  })
+}
+
+export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getMe(signal?: AbortSignal): Promise<UserProfile> {
+  return apiRequest<UserProfile>('/api/auth/me', { signal })
+}
+
+export function updateProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
+  return apiRequest<UserProfile>('/api/auth/me', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
   })
 }

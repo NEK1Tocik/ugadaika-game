@@ -3,7 +3,9 @@ import { AnimatePresence } from 'framer-motion'
 import { fetchCategories, fetchHealth, recordGameResult } from './api/client'
 import { AchievementsModal } from './components/AchievementsModal'
 import { AchievementToast } from './components/AchievementToast'
+import { AuthModal } from './components/AuthModal'
 import { Header } from './components/Header'
+import { ProfileModal } from './components/ProfileModal'
 import { SettingsModal } from './components/SettingsModal'
 import { StatsModal } from './components/StatsModal'
 import { CategoryScreen } from './screens/CategoryScreen'
@@ -230,6 +232,8 @@ export function App() {
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onGoHome={handleGoHome}
         onEndSession={handleEndSession}
+        onOpenAuth={() => setActiveModal('auth-login')}
+        onOpenProfile={() => setActiveModal('profile')}
         showHomeButton={screen !== 'home' && screen !== 'goodbye'}
         showEndSessionButton={screen !== 'goodbye'}
         subtitle={headerSubtitle}
@@ -356,6 +360,16 @@ export function App() {
             soundEnabled={soundEnabled}
             onToggleSound={handleToggleSound}
           />
+        )}
+        {(activeModal === 'auth-login' || activeModal === 'auth-register') && (
+          <AuthModal
+            key={activeModal}
+            initialTab={activeModal === 'auth-register' ? 'register' : 'login'}
+            onClose={() => setActiveModal(null)}
+          />
+        )}
+        {activeModal === 'profile' && (
+          <ProfileModal key="profile-modal" onClose={() => setActiveModal(null)} />
         )}
       </AnimatePresence>
 

@@ -5,11 +5,17 @@ from fastapi.responses import JSONResponse
 from app.engines.classic_engine import ClassicEngineError
 from app.engines.detective_engine import InvalidSessionStateError, SessionNotFoundError
 from app.routes import (
+    auth_router,
     categories_router,
     classic_router,
     detective_router,
     hints_router,
     stats_router,
+)
+from app.services.auth_service import (
+    InvalidCredentialsError,
+    InvalidTokenError,
+    UsernameAlreadyExistsError,
 )
 from app.services.catalog_service import CategoryNotFoundError
 
@@ -45,6 +51,22 @@ def bad_request_exception_handler(_request: Request, exc: Exception) -> JSONResp
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
+@app.exception_handler(UsernameAlreadyExistsError)
+def conflict_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+
+@app.exception_handler(InvalidCredentialsError)
+@app.exception_handler(InvalidTokenError)
+def unauthorized_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=401,
+        content={"detail": str(exc)},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+app.include_router(auth_router)
 app.include_router(categories_router)
 app.include_router(classic_router)
 app.include_router(detective_router)
