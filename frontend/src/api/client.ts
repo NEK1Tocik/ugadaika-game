@@ -1,4 +1,5 @@
 import type {
+  AchievementsResponse,
   CategoriesResponse,
   CategoryItemsResponse,
   ClassicCardsResponse,
@@ -7,6 +8,10 @@ import type {
   DetectiveStateResponse,
   HealthResponse,
   HintsStateResponse,
+  RecordGamePayload,
+  RecordGameResponse,
+  ResetStatsResponse,
+  StatsSummary,
 } from '../types/game'
 
 export class ApiError extends Error {
@@ -164,4 +169,29 @@ export function giveUpHintsGame(sessionId: string): Promise<HintsStateResponse> 
       method: 'POST',
     },
   )
+}
+
+export function recordGameResult(
+  payload: RecordGamePayload,
+): Promise<RecordGameResponse> {
+  return apiRequest<RecordGameResponse>('/api/stats/record', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchStatistics(signal?: AbortSignal): Promise<StatsSummary> {
+  return apiRequest<StatsSummary>('/api/stats', { signal })
+}
+
+export function fetchAchievements(
+  signal?: AbortSignal,
+): Promise<AchievementsResponse> {
+  return apiRequest<AchievementsResponse>('/api/achievements', { signal })
+}
+
+export function resetStatistics(): Promise<ResetStatsResponse> {
+  return apiRequest<ResetStatsResponse>('/api/stats/reset', {
+    method: 'POST',
+  })
 }

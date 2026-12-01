@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -27,6 +27,7 @@ import type {
   DetectiveStateResponse,
   GameResultData,
 } from '../types/game'
+import { playClick, playError, playSuccess } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
 
 interface DetectiveGameScreenProps {
@@ -50,6 +51,7 @@ export function DetectiveGameScreen({
 
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false)
   const [cheatQuery, setCheatQuery] = useState('')
+  const startedAtRef = useRef<number | null>(null)
 
   const accent = getCategoryAccent(category.id, category.accent_color)
 
@@ -66,6 +68,7 @@ export function DetectiveGameScreen({
     void initSession()
       .then((data) => {
         if (!cancelled) {
+          startedAtRef.current = performance.now()
           setGameState(data.sessionState)
           setItems(data.items)
           setIsLoading(false)
@@ -83,10 +86,12 @@ export function DetectiveGameScreen({
   }, [initSession])
 
   const handleRestart = async () => {
+    playClick()
     setIsLoading(true)
     setError(null)
     try {
       const data = await initSession()
+      startedAtRef.current = performance.now()
       setGameState(data.sessionState)
       setItems(data.items)
     } catch (err) {
@@ -99,12 +104,19 @@ export function DetectiveGameScreen({
   const handleAnswer = useCallback(
     async (answer: DetectiveAnswerChoice) => {
       if (!gameState || isBusy || gameState.status !== 'question') return
+      playClick()
       setIsBusy(true)
       setError(null)
       try {
         const nextState = await answerDetectiveQuestion(gameState.session_id, answer)
+        if (nextState.status === 'contradiction') {
+          playError()
+        } else if (nextState.status === 'guess') {
+          playSuccess()
+        }
         setGameState(nextState)
       } catch (err) {
+        playError()
         setError(err instanceof Error ? err.message : 'Ошибка при отправке ответа.')
       } finally {
         setIsBusy(false)
@@ -120,6 +132,10 @@ export function DetectiveGameScreen({
     try {
       const nextState = await confirmDetectiveGuess(gameState.session_id, confirmed)
       if (nextState.status === 'won' && nextState.guess_item) {
+        const durationSeconds =
+          startedAtRef.current !== null
+            ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+            : 0
         onComplete({
           mode: 'detective',
           category,
@@ -128,11 +144,20 @@ export function DetectiveGameScreen({
           detectiveMood: nextState.detective_mood,
           detectiveMessage: nextState.detective_message,
           statLabel: `Раскрыто за ${nextState.question_number} вопр.`,
+          stepsCount: nextState.question_number,
+          sessionId: nextState.session_id,
+          durationSeconds,
         })
         return
       }
+      if (nextState.status === 'contradiction') {
+        playError()
+      } else {
+        playClick()
+      }
       setGameState(nextState)
     } catch (err) {
+      playError()
       setError(err instanceof Error ? err.message : 'Ошибка подтверждения догадки.')
     } finally {
       setIsBusy(false)

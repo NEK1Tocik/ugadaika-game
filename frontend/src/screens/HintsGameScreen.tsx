@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -20,6 +20,7 @@ import type {
   GameResultData,
   HintsStateResponse,
 } from '../types/game'
+import { playCardFlip, playError, playSuccess } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
 
 interface HintsGameScreenProps {
@@ -58,6 +59,7 @@ export function HintsGameScreen({
   const [apiError, setApiError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
+  const startedAtRef = useRef<number | null>(null)
 
   const accent = getCategoryAccent(category.id, category.accent_color)
 
@@ -70,6 +72,7 @@ export function HintsGameScreen({
     void initSession()
       .then((state) => {
         if (!cancelled) {
+          startedAtRef.current = performance.now()
           setGameState(state)
           setIsLoading(false)
         }
@@ -108,6 +111,7 @@ export function HintsGameScreen({
 
     const trimmed = guessInput.trim()
     if (!trimmed) {
+      playError()
       setValidationError('Введите ваш вариант ответа перед проверкой.')
       return
     }
@@ -119,6 +123,11 @@ export function HintsGameScreen({
     try {
       const nextState = await submitHintsGuess(gameState.session_id, trimmed)
       if (nextState.status === 'won' && nextState.revealed_item) {
+        playSuccess()
+        const durationSeconds =
+          startedAtRef.current !== null
+            ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+            : 0
         onComplete({
           mode: 'hints',
           category,
@@ -127,12 +136,17 @@ export function HintsGameScreen({
           detectiveMood: nextState.detective_mood,
           detectiveMessage: nextState.detective_message,
           statLabel: `Угадано с ${nextState.attempts_count}-й попытки (подсказок: ${nextState.hints_revealed.length})`,
+          stepsCount: nextState.hints_revealed.length,
+          sessionId: nextState.session_id,
+          durationSeconds,
         })
         return
       }
+      playError()
       setGameState(nextState)
       setGuessInput('')
     } catch (err) {
+      playError()
       setApiError(err instanceof Error ? err.message : 'Ошибка проверки ответа.')
     } finally {
       setIsBusy(false)
@@ -145,8 +159,10 @@ export function HintsGameScreen({
     setIsBusy(true)
     try {
       const nextState = await requestNextHint(gameState.session_id)
+      playCardFlip()
       setGameState(nextState)
     } catch (err) {
+      playError()
       setApiError(err instanceof Error ? err.message : 'Не удалось открыть подсказку.')
     } finally {
       setIsBusy(false)
@@ -160,6 +176,10 @@ export function HintsGameScreen({
     try {
       const lostState = await giveUpHintsGame(gameState.session_id)
       if (lostState.revealed_item) {
+        const durationSeconds =
+          startedAtRef.current !== null
+            ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+            : 0
         onComplete({
           mode: 'hints',
           category,
@@ -168,11 +188,15 @@ export function HintsGameScreen({
           detectiveMood: lostState.detective_mood,
           detectiveMessage: lostState.detective_message,
           statLabel: `Раскрыто после сдачи (попыток: ${lostState.attempts_count})`,
+          stepsCount: lostState.hints_revealed.length,
+          sessionId: lostState.session_id,
+          durationSeconds,
         })
         return
       }
       setGameState(lostState)
     } catch (err) {
+      playError()
       setApiError(err instanceof Error ? err.message : 'Не удалось завершить партию.')
     } finally {
       setIsBusy(false)

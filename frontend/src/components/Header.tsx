@@ -1,4 +1,5 @@
 import { Home, LogOut, Moon, Search, Sun } from 'lucide-react'
+import { playClick } from '../utils/sound'
 
 interface HeaderProps {
   isDark: boolean
@@ -23,7 +24,10 @@ export function Header({
     <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 py-3 dark:border-[#353A4E]/80">
       <button
         type="button"
-        onClick={onGoHome}
+        onClick={() => {
+          playClick()
+          onGoHome()
+        }}
         className="group flex items-center gap-3 text-left transition hover:opacity-95"
       >
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-[4px] border-[#C94326] bg-[#FF6B4A] text-white shadow-sm transition-transform group-hover:-rotate-3">
@@ -45,7 +49,10 @@ export function Header({
         {showHomeButton && (
           <button
             type="button"
-            onClick={onGoHome}
+            onClick={() => {
+              playClick()
+              onGoHome()
+            }}
             className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:text-sm"
           >
             <Home className="h-4 w-4" />
@@ -55,7 +62,10 @@ export function Header({
 
         <button
           type="button"
-          onClick={onToggleTheme}
+          onClick={() => {
+            playClick()
+            onToggleTheme()
+          }}
           aria-label={isDark ? 'Включить светлую тему' : 'Включить тёмную тему'}
           title={isDark ? 'Светлая тема' : 'Тёмная тема'}
           className="tactile-btn-base tactile-btn-neutral flex h-10 w-10 items-center justify-center rounded-xl"
@@ -70,7 +80,10 @@ export function Header({
         {showEndSessionButton && (
           <button
             type="button"
-            onClick={onEndSession}
+            onClick={() => {
+              playClick()
+              onEndSession()
+            }}
             className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:text-sm"
           >
             <LogOut className="h-4 w-4" />

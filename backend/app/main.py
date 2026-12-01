@@ -9,6 +9,7 @@ from app.routes import (
     classic_router,
     detective_router,
     hints_router,
+    stats_router,
 )
 from app.services.catalog_service import CategoryNotFoundError
 
@@ -48,6 +49,7 @@ app.include_router(categories_router)
 app.include_router(classic_router)
 app.include_router(detective_router)
 app.include_router(hints_router)
+app.include_router(stats_router)
 
 
 @app.get("/api/health", tags=["system"])

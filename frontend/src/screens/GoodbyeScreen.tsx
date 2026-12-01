@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { playClick } from '../utils/sound'
 
 interface GoodbyeScreenProps {
   onReturnToGame: () => void
@@ -32,7 +33,10 @@ export function GoodbyeScreen({ onReturnToGame }: GoodbyeScreenProps) {
 
         <button
           type="button"
-          onClick={onReturnToGame}
+          onClick={() => {
+            playClick()
+            onReturnToGame()
+          }}
           className="tactile-btn-base tactile-btn-primary font-heading mt-7 inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-extrabold"
         >
           <RotateCcw className="h-4 w-4" />

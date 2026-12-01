@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion'
 import { Award, BarChart3, ChevronRight, Play, Settings } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
-import type { HomeModalType } from '../components/PlaceholderModal'
+import { playClick } from '../utils/sound'
+
+export type HomeModalType = 'stats' | 'achievements' | 'settings' | null
 
 interface HomeScreenProps {
   onStartGame: () => void
@@ -41,7 +43,10 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
 
               <button
                 type="button"
-                onClick={onStartGame}
+                onClick={() => {
+                  playClick()
+                  onStartGame()
+                }}
                 className="tactile-btn-base tactile-btn-primary font-heading inline-flex w-full items-center justify-center gap-2.5 rounded-2xl px-8 py-4 text-base font-extrabold tracking-wide sm:w-auto sm:text-lg"
               >
                 <Play className="h-5 w-5 fill-current" />
@@ -56,7 +61,10 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
-            onClick={() => onOpenModal('stats')}
+            onClick={() => {
+              playClick()
+              onOpenModal('stats')
+            }}
             className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#0EA5E9] dark:hover:border-[#0EA5E9]"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#0369A1] bg-[#0EA5E9] text-white shadow-xs">
@@ -76,7 +84,10 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
-            onClick={() => onOpenModal('achievements')}
+            onClick={() => {
+              playClick()
+              onOpenModal('achievements')
+            }}
             className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#F59E0B] dark:hover:border-[#F59E0B]"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#B45309] bg-[#F59E0B] text-[#1E2430] shadow-xs">
@@ -96,7 +107,10 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
-            onClick={() => onOpenModal('settings')}
+            onClick={() => {
+              playClick()
+              onOpenModal('settings')
+            }}
             className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#10B981] dark:hover:border-[#10B981]"
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#047857] bg-[#10B981] text-white shadow-xs">

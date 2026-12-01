@@ -1,23 +1,33 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { fetchCategories, fetchHealth } from './api/client'
+import { fetchCategories, fetchHealth, recordGameResult } from './api/client'
+import { AchievementsModal } from './components/AchievementsModal'
+import { AchievementToast } from './components/AchievementToast'
 import { Header } from './components/Header'
-import { HomeModals, type HomeModalType } from './components/PlaceholderModal'
+import { SettingsModal } from './components/SettingsModal'
+import { StatsModal } from './components/StatsModal'
 import { CategoryScreen } from './screens/CategoryScreen'
 import { ClassicGameScreen } from './screens/ClassicGameScreen'
 import { DetectiveGameScreen } from './screens/DetectiveGameScreen'
 import { GoodbyeScreen } from './screens/GoodbyeScreen'
 import { HintsGameScreen } from './screens/HintsGameScreen'
-import { HomeScreen } from './screens/HomeScreen'
+import { type HomeModalType, HomeScreen } from './screens/HomeScreen'
 import { ModeScreen } from './screens/ModeScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import type {
+  AchievementItem,
   CategorySummary,
   GameModeId,
   GameResultData,
   ModeRuleInfo,
   ScreenId,
 } from './types/game'
+import {
+  getSoundEnabled,
+  playError,
+  playFanfare,
+  setSoundEnabled,
+} from './utils/sound'
 
 type ApiStatus =
   | { state: 'checking' }
@@ -31,8 +41,10 @@ function getInitialDarkTheme(): boolean {
 
 export function App() {
   const [isDark, setIsDark] = useState<boolean>(getInitialDarkTheme)
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(getSoundEnabled)
   const [screen, setScreen] = useState<ScreenId>('home')
   const [activeModal, setActiveModal] = useState<HomeModalType>(null)
+  const [toastQueue, setToastQueue] = useState<AchievementItem[]>([])
 
   const [apiStatus, setApiStatus] = useState<ApiStatus>({ state: 'checking' })
   const [categories, setCategories] = useState<CategorySummary[]>([])
@@ -113,6 +125,18 @@ export function App() {
     return () => controller.abort()
   }, [])
 
+  const handleToggleSound = () => {
+    setSoundEnabledState((prev) => {
+      const next = !prev
+      setSoundEnabled(next)
+      return next
+    })
+  }
+
+  const dismissToast = useCallback((achievementId: string) => {
+    setToastQueue((prev) => prev.filter((item) => item.id !== achievementId))
+  }, [])
+
   const handleRetryCategories = () => {
     setCategoriesLoading(true)
     setCategoriesError(null)
@@ -141,6 +165,42 @@ export function App() {
   const handleGameComplete = (result: GameResultData) => {
     setGameResult(result)
     setScreen('result')
+
+    if (result.outcome === 'won') {
+      playFanfare()
+    } else {
+      playError()
+    }
+
+    void recordGameResult({
+      session_id: result.sessionId,
+      category_id: result.category.id,
+      mode: result.mode,
+      target_name: result.item.name,
+      won: result.outcome === 'won',
+      steps_count: result.stepsCount,
+      duration_seconds: result.durationSeconds ?? 0,
+    })
+      .then((response) => {
+        if (response.newly_unlocked_achievements.length > 0) {
+          setToastQueue((prev) => {
+            const existingIds = new Set(prev.map((a) => a.id))
+            const additions = response.newly_unlocked_achievements.filter(
+              (a) => !existingIds.has(a.id),
+            )
+            return [...prev, ...additions]
+          })
+          playFanfare()
+          response.newly_unlocked_achievements.forEach((item) => {
+            window.setTimeout(() => {
+              dismissToast(item.id)
+            }, 5500)
+          })
+        }
+      })
+      .catch(() => {
+        // Keep game result screen responsive even if stats recording fails offline
+      })
   }
 
   const handlePlayAgain = () => {
@@ -277,12 +337,29 @@ export function App() {
         </div>
       </footer>
 
-      <HomeModals
-        activeModal={activeModal}
-        onClose={() => setActiveModal(null)}
-        isDark={isDark}
-        onToggleTheme={() => setIsDark((prev) => !prev)}
-      />
+      <AnimatePresence>
+        {activeModal === 'stats' && (
+          <StatsModal key="stats-modal" onClose={() => setActiveModal(null)} />
+        )}
+        {activeModal === 'achievements' && (
+          <AchievementsModal
+            key="achievements-modal"
+            onClose={() => setActiveModal(null)}
+          />
+        )}
+        {activeModal === 'settings' && (
+          <SettingsModal
+            key="settings-modal"
+            onClose={() => setActiveModal(null)}
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+            soundEnabled={soundEnabled}
+            onToggleSound={handleToggleSound}
+          />
+        )}
+      </AnimatePresence>
+
+      <AchievementToast achievements={toastQueue} onDismiss={dismissToast} />
     </div>
   )
 }

@@ -10,6 +10,7 @@ import type {
   GameModeId,
   ModeRuleInfo,
 } from '../types/game'
+import { playClick } from '../utils/sound'
 import { getCategoryAccent, getModeAccent, getModeIcon } from '../utils/theme'
 
 interface ModeScreenProps {
@@ -66,7 +67,10 @@ export function ModeScreen({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            playClick()
+            onBack()
+          }}
           className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -97,7 +101,10 @@ export function ModeScreen({
               key={mode.id}
               type="button"
               whileHover={{ y: -3 }}
-              onClick={() => setSelectedModeId(mode.id)}
+              onClick={() => {
+                playClick()
+                setSelectedModeId(mode.id)
+              }}
               className={`tactile-card flex flex-col overflow-hidden text-left transition ${
                 isSelected
                   ? 'ring-4 ring-[#FF6B4A]/35'
@@ -187,7 +194,10 @@ export function ModeScreen({
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#1E2430]/10 pt-5 dark:border-[#353A4E]">
                 <button
                   type="button"
-                  onClick={() => setCheatSheetOpen(true)}
+                  onClick={() => {
+                    playClick()
+                    setCheatSheetOpen(true)
+                  }}
                   disabled={items.length === 0}
                   className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                 >
@@ -197,7 +207,10 @@ export function ModeScreen({
 
                 <button
                   type="button"
-                  onClick={() => onStartMode(selectedMode.id)}
+                  onClick={() => {
+                    playClick()
+                    onStartMode(selectedMode.id)
+                  }}
                   className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-extrabold sm:text-base"
                 >
                   <Play className="h-4 w-4 fill-current" />

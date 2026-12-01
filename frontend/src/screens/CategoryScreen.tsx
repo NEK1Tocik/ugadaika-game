@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, RefreshCw } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
 import type { CategorySummary } from '../types/game'
+import { playClick } from '../utils/sound'
 import { getCategoryAccent, getCategoryIcon } from '../utils/theme'
 
 interface CategoryScreenProps {
@@ -32,7 +33,10 @@ export function CategoryScreen({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            playClick()
+            onBack()
+          }}
           className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -93,7 +97,10 @@ export function CategoryScreen({
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={{ y: -5 }}
                 transition={{ duration: 0.25, delay: index * 0.05 }}
-                onClick={() => onSelectCategory(category)}
+                onClick={() => {
+                  playClick()
+                  onSelectCategory(category)
+                }}
                 className="tactile-card group flex flex-col justify-between overflow-hidden text-left"
               >
                 <div>

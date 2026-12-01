@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
 import type { GameResultData } from '../types/game'
+import { playClick } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
 
 interface ResultScreenProps {
@@ -130,7 +131,10 @@ export function ResultScreen({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-[22px] border-t-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
           <button
             type="button"
-            onClick={onPlayAgain}
+            onClick={() => {
+              playClick()
+              onPlayAgain()
+            }}
             className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold"
           >
             <RotateCcw className="h-4 w-4" />
@@ -140,7 +144,10 @@ export function ResultScreen({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onChangeMode}
+              onClick={() => {
+                playClick()
+                onChangeMode()
+              }}
               className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold sm:text-sm"
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -149,7 +156,10 @@ export function ResultScreen({
 
             <button
               type="button"
-              onClick={onChangeCategory}
+              onClick={() => {
+                playClick()
+                onChangeCategory()
+              }}
               className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold sm:text-sm"
             >
               <FolderKanban className="h-4 w-4" />
@@ -158,7 +168,10 @@ export function ResultScreen({
 
             <button
               type="button"
-              onClick={onGoHome}
+              onClick={() => {
+                playClick()
+                onGoHome()
+              }}
               className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold sm:text-sm"
             >
               <Home className="h-4 w-4" />

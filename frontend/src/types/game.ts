@@ -119,9 +119,11 @@ export interface HintsStateResponse {
   attempts_count: number
   detective_mood: DetectiveMood
   detective_message: string
-  is_correct: boolean | null
+  is_correct: boolOrNull
   revealed_item: CatalogItem | null
 }
+
+type boolOrNull = boolean | null
 
 export interface GameResultData {
   mode: GameModeId
@@ -131,4 +133,69 @@ export interface GameResultData {
   detectiveMood: DetectiveMood
   detectiveMessage: string
   statLabel: string
+  stepsCount: number
+  sessionId?: string
+  durationSeconds?: number
+}
+
+export interface ModeStatsItem {
+  mode: string
+  title: string
+  played: number
+  won: number
+  win_rate: number
+}
+
+export interface CategoryStatsItem {
+  category_id: string
+  title: string
+  played: number
+  won: number
+  win_rate: number
+}
+
+export interface StatsSummary {
+  total_played: number
+  total_won: number
+  win_rate: number
+  current_streak: number
+  best_streak: number
+  by_mode: ModeStatsItem[]
+  by_category: CategoryStatsItem[]
+}
+
+export interface AchievementItem {
+  id: string
+  title: string
+  description: string
+  icon: string
+  unlocked: boolean
+  unlocked_at: string | null
+}
+
+export interface RecordGamePayload {
+  session_id?: string
+  category_id: string
+  mode: GameModeId
+  target_name: string
+  won: boolean
+  steps_count: number
+  duration_seconds?: number
+}
+
+export interface RecordGameResponse {
+  recorded_id: number
+  stats: StatsSummary
+  newly_unlocked_achievements: AchievementItem[]
+}
+
+export interface AchievementsResponse {
+  unlocked_count: number
+  total_count: number
+  achievements: AchievementItem[]
+}
+
+export interface ResetStatsResponse {
+  status: string
+  stats: StatsSummary
 }

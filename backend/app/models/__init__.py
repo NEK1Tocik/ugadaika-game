@@ -25,14 +25,27 @@ from app.models.game import (
     HintsStateResponse,
     HintsStatus,
 )
+from app.models.stats import (
+    AchievementItem,
+    AchievementsResponse,
+    CategoryStatsItem,
+    ModeStatsItem,
+    RecordGameRequest,
+    RecordGameResponse,
+    ResetStatsResponse,
+    StatsSummary,
+)
 
 __all__ = [
+    "AchievementItem",
+    "AchievementsResponse",
     "BinaryCard",
     "CatalogItem",
     "CategoriesResponse",
     "CategoryCatalog",
     "CategoryItemSummary",
     "CategoryItemsResponse",
+    "CategoryStatsItem",
     "CategorySummary",
     "ClassicCardsResponse",
     "ClassicGuessRequest",
@@ -50,4 +63,9 @@ __all__ = [
     "HintsStateResponse",
     "HintsStatus",
     "ModeRuleInfo",
+    "ModeStatsItem",
+    "RecordGameRequest",
+    "RecordGameResponse",
+    "ResetStatsResponse",
+    "StatsSummary",
 ]

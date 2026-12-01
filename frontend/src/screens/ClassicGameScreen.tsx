@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -24,6 +24,7 @@ import type {
   DetectiveMood,
   GameResultData,
 } from '../types/game'
+import { playCardFlip, playClick, playError, playSuccess } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
 
 interface ClassicGameScreenProps {
@@ -70,6 +71,7 @@ export function ClassicGameScreen({
   const [searchQuery, setSearchQuery] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [zeroError, setZeroError] = useState<string | null>(null)
+  const startedAtRef = useRef<number | null>(null)
 
   const accent = getCategoryAccent(category.id, category.accent_color)
 
@@ -121,6 +123,8 @@ export function ClassicGameScreen({
   }
 
   const handleRestart = () => {
+    playClick()
+    startedAtRef.current = performance.now()
     setStep(0)
     setAnswers([])
     setSearchQuery('')
@@ -133,6 +137,7 @@ export function ClassicGameScreen({
     setSearchQuery('')
 
     if (step < cards.length) {
+      playCardFlip()
       setAnswers(nextAnswers)
       setStep((prev) => prev + 1)
       return
@@ -142,6 +147,11 @@ export function ClassicGameScreen({
     setZeroError(null)
     try {
       const response = await submitClassicGuess(category.id, nextAnswers)
+      playSuccess()
+      const durationSeconds =
+        startedAtRef.current !== null
+          ? Number(((performance.now() - startedAtRef.current) / 1000).toFixed(1))
+          : 0
       onComplete({
         mode: 'classic',
         category,
@@ -150,8 +160,11 @@ export function ClassicGameScreen({
         detectiveMood: response.detective_mood,
         detectiveMessage: response.detective_message,
         statLabel: `Угадано за 5 карточек (№${response.guessed_number})`,
+        stepsCount: cards.length,
+        durationSeconds,
       })
     } catch (error) {
+      playError()
       if (error instanceof ApiError) {
         setZeroError(error.message)
       } else {
@@ -319,7 +332,11 @@ export function ClassicGameScreen({
             </h2>
             <button
               type="button"
-              onClick={() => setStep(1)}
+              onClick={() => {
+                playCardFlip()
+                startedAtRef.current = performance.now()
+                setStep(1)
+              }}
               className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold sm:text-base"
             >
               <Play className="h-4 w-4 fill-current" />
