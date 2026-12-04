@@ -34,6 +34,17 @@ from app.models.game import (
     HintsStateResponse,
     HintsStatus,
 )
+from app.models.daily import (
+    DailyCompletionResult,
+    DailyGuessRequest,
+    DailyStatusResponse,
+)
+from app.models.progression import (
+    CasebookCategory,
+    CasebookItem,
+    CasebookResponse,
+    ProgressionInfo,
+)
 from app.models.stats import (
     AchievementItem,
     AchievementsResponse,
@@ -51,6 +62,9 @@ __all__ = [
     "AuthResponse",
     "BadgeIcon",
     "BinaryCard",
+    "CasebookCategory",
+    "CasebookItem",
+    "CasebookResponse",
     "CatalogItem",
     "CategoriesResponse",
     "CategoryCatalog",
@@ -61,6 +75,9 @@ __all__ = [
     "ClassicCardsResponse",
     "ClassicGuessRequest",
     "ClassicGuessResponse",
+    "DailyCompletionResult",
+    "DailyGuessRequest",
+    "DailyStatusResponse",
     "DetectiveAnswerChoice",
     "DetectiveAnswerRequest",
     "DetectiveConfirmRequest",
@@ -77,6 +94,7 @@ __all__ = [
     "ModeRuleInfo",
     "ModeStatsItem",
     "ProfileAccentColor",
+    "ProgressionInfo",
     "RecordGameRequest",
     "RecordGameResponse",
     "RegisterRequest",

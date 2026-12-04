@@ -19,6 +19,8 @@ export type ScreenId =
   | 'classic'
   | 'detective'
   | 'hints'
+  | 'daily'
+  | 'casebook'
   | 'result'
   | 'goodbye'
 
@@ -137,6 +139,10 @@ export interface GameResultData {
   stepsCount: number
   sessionId?: string
   durationSeconds?: number
+  xpGained?: number
+  rankedUp?: boolean
+  isNewDiscovery?: boolean
+  progression?: ProgressionInfo
 }
 
 export interface ModeStatsItem {
@@ -155,6 +161,16 @@ export interface CategoryStatsItem {
   win_rate: number
 }
 
+export interface ProgressionInfo {
+  total_xp: number
+  rank_level: number
+  rank_title: string
+  next_rank_title: string | null
+  current_rank_xp: number
+  next_rank_xp: number | null
+  progress_percent: number
+}
+
 export interface StatsSummary {
   total_played: number
   total_won: number
@@ -163,6 +179,7 @@ export interface StatsSummary {
   best_streak: number
   by_mode: ModeStatsItem[]
   by_category: CategoryStatsItem[]
+  progression: ProgressionInfo
 }
 
 export interface AchievementItem {
@@ -179,6 +196,7 @@ export interface RecordGamePayload {
   category_id: string
   mode: GameModeId
   target_name: string
+  item_id?: number
   won: boolean
   steps_count: number
   duration_seconds?: number
@@ -188,6 +206,71 @@ export interface RecordGameResponse {
   recorded_id: number
   stats: StatsSummary
   newly_unlocked_achievements: AchievementItem[]
+  xp_gained: number
+  ranked_up: boolean
+  is_new_discovery: boolean
+}
+
+export interface CasebookItem {
+  id: number
+  category_id: string
+  discovered: boolean
+  times_solved: number
+  discovered_at: string | null
+  name: string | null
+  description: string | null
+  interesting_fact: string | null
+  emoji: string | null
+  image_url: string | null
+}
+
+export interface CasebookCategory {
+  id: string
+  title: string
+  icon: string
+  accent_color: string
+  discovered_count: number
+  total_count: number
+  items: CasebookItem[]
+}
+
+export interface CasebookResponse {
+  discovered_count: number
+  total_count: number
+  progress_percent: number
+  categories: CasebookCategory[]
+}
+
+export interface DailyCompletionResult {
+  won: boolean
+  hints_used: number
+  attempts: number
+  completed_at: string
+  item: CatalogItem
+  xp_gained: number
+  ranked_up: boolean
+  is_new_discovery: boolean
+  progression: ProgressionInfo
+  newly_unlocked_achievements: AchievementItem[]
+  share_text: string
+}
+
+export interface DailyStatusResponse {
+  date_key: string
+  case_number: number
+  category_id: string
+  category_title: string
+  completed: boolean
+  status: 'playing' | 'won' | 'lost'
+  hints_revealed: number
+  total_hints: number
+  hints: string[]
+  attempts: number
+  wrong_guesses: string[]
+  message: string
+  mood: DetectiveMood
+  daily_streak: number
+  completion: DailyCompletionResult | null
 }
 
 export interface AchievementsResponse {

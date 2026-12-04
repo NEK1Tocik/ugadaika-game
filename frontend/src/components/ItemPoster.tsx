@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import type { CatalogItem } from '../types/game'
+
+export interface ItemPosterData {
+  id: number
+  name: string
+  emoji: string
+  image_url: string
+}
 
 interface ItemPosterProps {
-  item: CatalogItem
+  item: ItemPosterData
   className?: string
 }
 

@@ -1,10 +1,12 @@
 import type {
   AchievementsResponse,
   AuthResponse,
+  CasebookResponse,
   CategoriesResponse,
   CategoryItemsResponse,
   ClassicCardsResponse,
   ClassicGuessResponse,
+  DailyStatusResponse,
   DetectiveAnswerChoice,
   DetectiveStateResponse,
   HealthResponse,
@@ -270,5 +272,32 @@ export function updateProfile(payload: UpdateProfilePayload): Promise<UserProfil
   return apiRequest<UserProfile>('/api/auth/me', {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  })
+}
+
+export function fetchCasebook(signal?: AbortSignal): Promise<CasebookResponse> {
+  return apiRequest<CasebookResponse>('/api/casebook', { signal })
+}
+
+export function fetchDailyToday(signal?: AbortSignal): Promise<DailyStatusResponse> {
+  return apiRequest<DailyStatusResponse>('/api/daily/today', { signal })
+}
+
+export function submitDailyGuess(guess: string): Promise<DailyStatusResponse> {
+  return apiRequest<DailyStatusResponse>('/api/daily/today/guess', {
+    method: 'POST',
+    body: JSON.stringify({ guess }),
+  })
+}
+
+export function requestDailyNextHint(): Promise<DailyStatusResponse> {
+  return apiRequest<DailyStatusResponse>('/api/daily/today/next-hint', {
+    method: 'POST',
+  })
+}
+
+export function giveUpDaily(): Promise<DailyStatusResponse> {
+  return apiRequest<DailyStatusResponse>('/api/daily/today/give-up', {
+    method: 'POST',
   })
 }

@@ -1,9 +1,12 @@
 import { motion } from 'framer-motion'
 import {
+  Award,
+  BookOpen,
   FolderKanban,
   Home,
   Lightbulb,
   RotateCcw,
+  Shield,
   SlidersHorizontal,
   Trophy,
 } from 'lucide-react'
@@ -19,6 +22,7 @@ interface ResultScreenProps {
   onPlayAgain: () => void
   onChangeMode: () => void
   onChangeCategory: () => void
+  onOpenCasebook?: () => void
   onGoHome: () => void
 }
 
@@ -33,6 +37,7 @@ export function ResultScreen({
   onPlayAgain,
   onChangeMode,
   onChangeCategory,
+  onOpenCasebook,
   onGoHome,
 }: ResultScreenProps) {
   const accent = getCategoryAccent(result.category.id, result.category.accent_color)
@@ -91,7 +96,28 @@ export function ResultScreen({
                 <span className="font-heading rounded-lg border-2 border-[#B45309]/30 bg-[#FEF3C7] px-2.5 py-1 text-xs font-bold text-[#92400E] dark:border-[#F59E0B]/40 dark:bg-[#3A3122] dark:text-[#FBBF24]">
                   {result.statLabel}
                 </span>
+                {typeof result.xpGained === 'number' && result.xpGained > 0 && (
+                  <span className="font-heading inline-flex items-center gap-1 rounded-lg border-2 border-[#B45309]/40 bg-[#FEF3C7] px-2.5 py-1 text-xs font-extrabold text-[#92400E] dark:border-[#F59E0B]/50 dark:bg-[#3A3122] dark:text-[#FBBF24]">
+                    <Award className="h-3.5 w-3.5" />+{result.xpGained} XP
+                  </span>
+                )}
+                {result.isNewDiscovery && (
+                  <span className="font-heading inline-flex items-center gap-1 rounded-lg border-2 border-[#047857]/40 bg-[#ECFDF5] px-2.5 py-1 text-xs font-extrabold text-[#047857] dark:border-emerald-500/40 dark:bg-[#182B27] dark:text-emerald-300">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Новое дело в Картотеке!
+                  </span>
+                )}
               </div>
+
+              {result.rankedUp && result.progression && (
+                <div className="mt-3 flex items-center gap-2.5 rounded-xl border-2 border-[#F43F5E]/40 bg-[#FFF1F2] px-3.5 py-2.5 text-sm font-bold text-[#BE123C] dark:border-[#F43F5E]/50 dark:bg-[#3A2229] dark:text-rose-200">
+                  <Shield className="h-5 w-5 shrink-0" />
+                  <span>
+                    Повышение! Новое звание: Уровень {result.progression.rank_level} —{' '}
+                    <strong>{result.progression.rank_title}</strong>
+                  </span>
+                </div>
+              )}
 
               <h1 className="font-heading mt-4 text-3xl font-extrabold tracking-tight text-[#1E2430] sm:text-4xl dark:text-[#F8F5EE]">
                 {result.item.name}
@@ -130,6 +156,20 @@ export function ResultScreen({
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {onOpenCasebook && result.isNewDiscovery && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick()
+                  onOpenCasebook()
+                }}
+                className="tactile-btn-base tactile-btn-secondary font-heading inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold sm:text-sm"
+              >
+                <BookOpen className="h-4 w-4" />
+                В Картотеку
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {

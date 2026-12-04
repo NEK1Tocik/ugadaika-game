@@ -9,7 +9,9 @@ import { ProfileModal } from './components/ProfileModal'
 import { SettingsModal } from './components/SettingsModal'
 import { StatsModal } from './components/StatsModal'
 import { CategoryScreen } from './screens/CategoryScreen'
+import { CasebookScreen } from './screens/CasebookScreen'
 import { ClassicGameScreen } from './screens/ClassicGameScreen'
+import { DailyCaseScreen } from './screens/DailyCaseScreen'
 import { DetectiveGameScreen } from './screens/DetectiveGameScreen'
 import { GoodbyeScreen } from './screens/GoodbyeScreen'
 import { HintsGameScreen } from './screens/HintsGameScreen'
@@ -139,6 +141,27 @@ export function App() {
     setToastQueue((prev) => prev.filter((item) => item.id !== achievementId))
   }, [])
 
+  const enqueueAchievementToasts = useCallback(
+    (achievements: AchievementItem[], rankedUp?: boolean) => {
+      if (achievements.length > 0) {
+        setToastQueue((prev) => {
+          const existingIds = new Set(prev.map((a) => a.id))
+          const additions = achievements.filter((a) => !existingIds.has(a.id))
+          return [...prev, ...additions]
+        })
+        playFanfare()
+        achievements.forEach((item) => {
+          window.setTimeout(() => {
+            dismissToast(item.id)
+          }, 5500)
+        })
+      } else if (rankedUp) {
+        playFanfare()
+      }
+    },
+    [dismissToast],
+  )
+
   const handleRetryCategories = () => {
     setCategoriesLoading(true)
     setCategoriesError(null)
@@ -179,26 +202,27 @@ export function App() {
       category_id: result.category.id,
       mode: result.mode,
       target_name: result.item.name,
+      item_id: result.item.id,
       won: result.outcome === 'won',
       steps_count: result.stepsCount,
       duration_seconds: result.durationSeconds ?? 0,
     })
       .then((response) => {
-        if (response.newly_unlocked_achievements.length > 0) {
-          setToastQueue((prev) => {
-            const existingIds = new Set(prev.map((a) => a.id))
-            const additions = response.newly_unlocked_achievements.filter(
-              (a) => !existingIds.has(a.id),
-            )
-            return [...prev, ...additions]
-          })
-          playFanfare()
-          response.newly_unlocked_achievements.forEach((item) => {
-            window.setTimeout(() => {
-              dismissToast(item.id)
-            }, 5500)
-          })
-        }
+        setGameResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                xpGained: response.xp_gained,
+                rankedUp: response.ranked_up,
+                isNewDiscovery: response.is_new_discovery,
+                progression: response.stats.progression,
+              }
+            : prev,
+        )
+        enqueueAchievementToasts(
+          response.newly_unlocked_achievements,
+          response.ranked_up,
+        )
       })
       .catch(() => {
         // Keep game result screen responsive even if stats recording fails offline
@@ -221,9 +245,13 @@ export function App() {
   }
 
   const headerSubtitle =
-    selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
-      ? `Папка дела: ${selectedCategory.title}`
-      : 'Детективное бюро'
+    screen === 'casebook'
+      ? 'Картотека дел'
+      : screen === 'daily'
+        ? 'Дело дня'
+        : selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
+          ? `Папка дела: ${selectedCategory.title}`
+          : 'Детективное бюро'
 
   return (
     <div className="flex min-h-screen flex-col px-4 py-3 sm:px-6 lg:px-8">
@@ -245,8 +273,23 @@ export function App() {
             <HomeScreen
               key="home"
               onStartGame={handleStartFromHome}
+              onOpenDaily={() => setScreen('daily')}
+              onOpenCasebook={() => setScreen('casebook')}
               onOpenModal={(modal) => setActiveModal(modal)}
             />
+          )}
+
+          {screen === 'daily' && (
+            <DailyCaseScreen
+              key="daily"
+              onBack={handleGoHome}
+              onOpenCasebook={() => setScreen('casebook')}
+              onProgressUpdated={enqueueAchievementToasts}
+            />
+          )}
+
+          {screen === 'casebook' && (
+            <CasebookScreen key="casebook" onBack={handleGoHome} />
           )}
 
           {screen === 'categories' && (
@@ -307,6 +350,7 @@ export function App() {
               onPlayAgain={handlePlayAgain}
               onChangeMode={() => setScreen('modes')}
               onChangeCategory={() => setScreen('categories')}
+              onOpenCasebook={() => setScreen('casebook')}
               onGoHome={handleGoHome}
             />
           )}

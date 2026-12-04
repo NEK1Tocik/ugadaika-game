@@ -25,6 +25,7 @@ import {
 } from '../utils/profileTheme'
 import { playClick, playError, playSuccess } from '../utils/sound'
 import { ProfileBadgeGlyph } from './ProfileBadgeGlyph'
+import { RankProgressBar } from './RankProgressBar'
 
 interface ProfileModalProps {
   onClose: () => void
@@ -174,6 +175,10 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
         </div>
 
         <div className="space-y-6 overflow-y-auto p-6">
+          {stats?.progression && (
+            <RankProgressBar progression={stats.progression} compact />
+          )}
+
           {/* Компактная сводка достижений и статистики */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl border-2 border-[#1E2430]/12 bg-[#FFF8EE] p-3 text-center dark:border-[#353A4E] dark:bg-[#1C1F2B]">

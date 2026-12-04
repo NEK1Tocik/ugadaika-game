@@ -1,7 +1,20 @@
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Award, BarChart3, ChevronRight, Play, Settings } from 'lucide-react'
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  CalendarCheck,
+  ChevronRight,
+  Flame,
+  Play,
+  Settings,
+} from 'lucide-react'
+import { fetchCasebook, fetchDailyToday, fetchStatistics } from '../api/client'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
+import { RankProgressBar } from '../components/RankProgressBar'
 import { useAuth } from '../context/useAuth'
+import type { CasebookResponse, DailyStatusResponse, StatsSummary } from '../types/game'
 import { playClick } from '../utils/sound'
 
 export type HomeModalType =
@@ -15,11 +28,41 @@ export type HomeModalType =
 
 interface HomeScreenProps {
   onStartGame: () => void
+  onOpenDaily: () => void
+  onOpenCasebook: () => void
   onOpenModal: (modal: Exclude<HomeModalType, null>) => void
 }
 
-export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
+export function HomeScreen({
+  onStartGame,
+  onOpenDaily,
+  onOpenCasebook,
+  onOpenModal,
+}: HomeScreenProps) {
   const { user } = useAuth()
+  const [stats, setStats] = useState<StatsSummary | null>(null)
+  const [casebook, setCasebook] = useState<CasebookResponse | null>(null)
+  const [daily, setDaily] = useState<DailyStatusResponse | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.all([
+      fetchStatistics(controller.signal),
+      fetchCasebook(controller.signal),
+      fetchDailyToday(controller.signal),
+    ])
+      .then(([statsRes, casebookRes, dailyRes]) => {
+        if (!controller.signal.aborted) {
+          setStats(statsRes)
+          setCasebook(casebookRes)
+          setDaily(dailyRes)
+        }
+      })
+      .catch(() => {
+        // Keep home screen responsive if optional summary endpoints fail offline
+      })
+    return () => controller.abort()
+  }, [user?.id])
 
   const greetingHeadline = user
     ? `С возвращением, ${user.display_name}!`
@@ -74,8 +117,84 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
           </div>
         </section>
 
-        {/* Нижний ряд Bento: 3 красочные плитки */}
-        <section className="grid gap-4 sm:grid-cols-3">
+        {/* Полоса звания и опыта + карточка «Дело дня» */}
+        <section className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+          {stats?.progression ? (
+            <RankProgressBar progression={stats.progression} />
+          ) : (
+            <div className="h-[116px] animate-pulse rounded-2xl border-2 border-[#1E2430]/10 bg-[#FFFDF9] dark:border-[#353A4E] dark:bg-[#232634]" />
+          )}
+
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              playClick()
+              onOpenDaily()
+            }}
+            className="tactile-card group flex items-center justify-between gap-4 border-2 border-[#B45309]/50 bg-[#FEF3C7]/45 p-4 text-left transition hover:border-[#F59E0B] sm:p-5 dark:border-[#F59E0B]/40 dark:bg-[#2E271C]"
+          >
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E2430] bg-[#F59E0B] text-[#1E2430] shadow-xs">
+                <CalendarCheck className="h-6 w-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-heading text-xs font-extrabold tracking-wider text-[#B45309] uppercase dark:text-[#FBBF24]">
+                    {daily ? `Дело дня №${daily.case_number}` : 'Дело дня'}
+                  </span>
+                  {daily && daily.daily_streak > 0 && (
+                    <span className="font-heading inline-flex items-center gap-1 rounded-md border border-[#B45309]/40 bg-[#FFF8EE] px-1.5 py-0.5 text-[11px] font-extrabold text-[#92400E] dark:border-[#F59E0B]/40 dark:bg-[#1C1F2B] dark:text-[#FBBF24]">
+                      <Flame className="h-3 w-3" />
+                      {daily.daily_streak}
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-heading mt-0.5 truncate text-base font-extrabold text-[#1E2430] sm:text-lg dark:text-[#F8F5EE]">
+                  {daily?.completed
+                    ? daily.status === 'won'
+                      ? `Раскрыто (${daily.completion?.hints_used ?? daily.hints_revealed}/4)`
+                      : 'Ответ вскрыт'
+                    : daily
+                      ? `${daily.category_title} · +75 XP`
+                      : 'Новое дело ждёт'}
+                </h2>
+              </div>
+            </div>
+
+            <span className="tactile-btn-base tactile-btn-amber font-heading shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold">
+              {daily?.completed ? 'Итог' : 'Играть'}
+            </span>
+          </motion.button>
+        </section>
+
+        {/* Нижний ряд Bento: 4 красочные плитки */}
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              playClick()
+              onOpenCasebook()
+            }}
+            className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#10B981] dark:hover:border-[#10B981]"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#047857] bg-[#10B981] text-white shadow-xs">
+              <BookOpen className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-base font-bold text-[#1E2430] dark:text-[#F8F5EE]">
+                Картотека
+              </h2>
+              <p className="truncate text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                {casebook
+                  ? `${casebook.discovered_count} / ${casebook.total_count} дел`
+                  : 'Коллекция досье'}
+              </p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-[#5A6275] transition-transform group-hover:translate-x-0.5 dark:text-[#A6ADC2]" />
+          </motion.button>
+
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
@@ -129,9 +248,9 @@ export function HomeScreen({ onStartGame, onOpenModal }: HomeScreenProps) {
               playClick()
               onOpenModal('settings')
             }}
-            className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#10B981] dark:hover:border-[#10B981]"
+            className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#FF6B4A] dark:hover:border-[#FF6B4A]"
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#047857] bg-[#10B981] text-white shadow-xs">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#C94326] bg-[#FF6B4A] text-white shadow-xs">
               <Settings className="h-6 w-6" />
             </div>
             <div className="min-w-0 flex-1">

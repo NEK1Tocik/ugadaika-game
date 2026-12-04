@@ -1,8 +1,14 @@
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from app.models.progression import (
+    CasebookCategory,
+    CasebookItem,
+    CasebookResponse,
+    ProgressionInfo,
+)
 from app.models.stats import (
     AchievementItem,
     CategoryStatsItem,
@@ -12,6 +18,7 @@ from app.models.stats import (
     StatsSummary,
 )
 from app.services.catalog_service import CatalogService
+from app.services.progression_service import ProgressionService
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "ugadaika.db"
 DEFAULT_GUEST_ID = "default-guest"
@@ -109,8 +116,10 @@ class StorageService:
         self,
         catalog_service: CatalogService,
         db_path: Path | None = None,
+        progression_service: ProgressionService | None = None,
     ) -> None:
         self._catalog_service = catalog_service
+        self._progression_service = progression_service or ProgressionService()
         self._db_path = db_path or DEFAULT_DB_PATH
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()
@@ -185,6 +194,64 @@ class StorageService:
                 WHERE user_id IS NULL AND guest_id IS NOT NULL
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS discovered_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    category_id TEXT NOT NULL,
+                    item_id INTEGER NOT NULL,
+                    times_solved INTEGER NOT NULL DEFAULT 1,
+                    discovered_at TEXT NOT NULL,
+                    user_id INTEGER DEFAULT NULL,
+                    guest_id TEXT DEFAULT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_discovered_user
+                ON discovered_items(user_id, category_id, item_id)
+                WHERE user_id IS NOT NULL
+                """
+            )
+            conn.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_discovered_guest
+                ON discovered_items(guest_id, category_id, item_id)
+                WHERE user_id IS NULL AND guest_id IS NOT NULL
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS daily_completions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    date_key TEXT NOT NULL,
+                    category_id TEXT NOT NULL,
+                    item_id INTEGER NOT NULL,
+                    won INTEGER NOT NULL,
+                    hints_used INTEGER NOT NULL,
+                    attempts INTEGER NOT NULL,
+                    completed_at TEXT NOT NULL,
+                    user_id INTEGER DEFAULT NULL,
+                    guest_id TEXT DEFAULT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_user
+                ON daily_completions(user_id, date_key)
+                WHERE user_id IS NOT NULL
+                """
+            )
+            conn.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_guest
+                ON daily_completions(guest_id, date_key)
+                WHERE user_id IS NULL AND guest_id IS NOT NULL
+                """
+            )
+            self._backfill_discovered_items(conn)
             conn.commit()
 
     @staticmethod
@@ -243,18 +310,171 @@ class StorageService:
         )
         conn.execute("DROP TABLE user_achievements_old")
 
+    def _resolve_catalog_item_id(
+        self, category_id: str, target_name: str, item_id: int | None
+    ) -> int | None:
+        try:
+            catalog = self._catalog_service.get_category(category_id)
+        except Exception:
+            return None
+
+        if item_id is not None:
+            for item in catalog.items:
+                if item.id == item_id:
+                    return item.id
+
+        normalized_target = target_name.strip().lower()
+        for item in catalog.items:
+            if item.name.strip().lower() == normalized_target:
+                return item.id
+        return None
+
+    def _backfill_discovered_items(self, conn: sqlite3.Connection) -> None:
+        """Populate discovered_items from existing wins when an owner has no casebook rows yet."""
+        existing_owners_rows = conn.execute(
+            """
+            SELECT DISTINCT user_id, guest_id
+            FROM discovered_items
+            """
+        ).fetchall()
+        owners_with_casebook = {
+            (
+                int(r["user_id"]) if r["user_id"] is not None else None,
+                str(r["guest_id"]) if r["guest_id"] is not None else None,
+            )
+            for r in existing_owners_rows
+        }
+
+        won_rows = conn.execute(
+            """
+            SELECT category_id, target_name, created_at, user_id, guest_id
+            FROM game_history
+            WHERE won = 1
+            ORDER BY id ASC
+            """
+        ).fetchall()
+
+        aggregated: dict[tuple[int | None, str | None, str, int], tuple[int, str]] = {}
+        for row in won_rows:
+            owner_u = int(row["user_id"]) if row["user_id"] is not None else None
+            owner_g = None if owner_u is not None else (str(row["guest_id"]) if row["guest_id"] else DEFAULT_GUEST_ID)
+            if (owner_u, owner_g) in owners_with_casebook:
+                continue
+
+            resolved_id = self._resolve_catalog_item_id(
+                str(row["category_id"]), str(row["target_name"]), None
+            )
+            if resolved_id is None:
+                continue
+
+            key = (owner_u, owner_g, str(row["category_id"]), resolved_id)
+            if key in aggregated:
+                cnt, earliest = aggregated[key]
+                aggregated[key] = (cnt + 1, earliest)
+            else:
+                aggregated[key] = (1, str(row["created_at"]))
+
+        for (owner_u, owner_g, cat_id, item_id), (times_solved, discovered_at) in aggregated.items():
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO discovered_items (
+                    category_id, item_id, times_solved, discovered_at, user_id, guest_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (cat_id, item_id, times_solved, discovered_at, owner_u, owner_g),
+            )
+
+    def _unlock_discovered_item(
+        self,
+        conn: sqlite3.Connection,
+        category_id: str,
+        target_name: str,
+        item_id: int | None,
+        discovered_at: str,
+        user_id: int | None,
+        guest_id: str | None,
+    ) -> bool:
+        resolved_id = self._resolve_catalog_item_id(category_id, target_name, item_id)
+        if resolved_id is None:
+            return False
+
+        where_clause, owner_params = self._owner_filter(user_id, guest_id)
+        existing = conn.execute(
+            f"""
+            SELECT id
+            FROM discovered_items
+            WHERE {where_clause} AND category_id = ? AND item_id = ?
+            """,
+            (*owner_params, category_id, resolved_id),
+        ).fetchone()
+
+        if existing is not None:
+            conn.execute(
+                "UPDATE discovered_items SET times_solved = times_solved + 1 WHERE id = ?",
+                (int(existing["id"]),),
+            )
+            return False
+
+        conn.execute(
+            """
+            INSERT INTO discovered_items (
+                category_id, item_id, times_solved, discovered_at, user_id, guest_id
+            )
+            VALUES (?, ?, 1, ?, ?, ?)
+            """,
+            (category_id, resolved_id, discovered_at, user_id, guest_id),
+        )
+        return True
+
+    def _get_progression_conn(
+        self,
+        conn: sqlite3.Connection,
+        user_id: int | None,
+        guest_id: str | None,
+    ) -> ProgressionInfo:
+        where_clause, params = self._owner_filter(user_id, guest_id)
+        history_rows = conn.execute(
+            f"SELECT mode, won, steps_count FROM game_history WHERE {where_clause}",
+            params,
+        ).fetchall()
+        daily_rows = conn.execute(
+            f"SELECT won FROM daily_completions WHERE {where_clause}",
+            params,
+        ).fetchall()
+        ach_row = conn.execute(
+            f"SELECT COUNT(*) AS cnt FROM user_achievements WHERE {where_clause}",
+            params,
+        ).fetchone()
+        disc_row = conn.execute(
+            f"SELECT COUNT(*) AS cnt FROM discovered_items WHERE {where_clause}",
+            params,
+        ).fetchone()
+
+        total_xp = self._progression_service.calculate_total_xp(
+            history_rows=[
+                (str(r["mode"]), int(r["won"]), int(r["steps_count"]))
+                for r in history_rows
+            ],
+            daily_outcomes=[int(r["won"]) for r in daily_rows],
+            unlocked_achievements_count=int(ach_row["cnt"]) if ach_row else 0,
+            discovered_items_count=int(disc_row["cnt"]) if disc_row else 0,
+        )
+        return self._progression_service.build_progression(total_xp)
+
     def record_game(
         self,
         payload: RecordGameRequest,
         user_id: int | None = None,
         guest_id: str | None = None,
     ) -> RecordGameResponse:
-        """Persist a completed game for an owner and evaluate newly unlocked achievements."""
+        """Persist a completed game for an owner and evaluate achievements, casebook & XP."""
         self._catalog_service.get_category(payload.category_id)
         owner_user_id, owner_guest_id = _resolve_owner(user_id, guest_id)
 
         now = _utc_now_iso()
         with self.connect() as conn:
+            before_prog = self._get_progression_conn(conn, owner_user_id, owner_guest_id)
             cursor = conn.execute(
                 """
                 INSERT INTO game_history (
@@ -285,16 +505,33 @@ class StorageService:
                 ),
             )
             recorded_id = int(cursor.lastrowid or 0)
+            is_new_discovery = False
+            if payload.won:
+                is_new_discovery = self._unlock_discovered_item(
+                    conn=conn,
+                    category_id=payload.category_id,
+                    target_name=payload.target_name,
+                    item_id=payload.item_id,
+                    discovered_at=now,
+                    user_id=owner_user_id,
+                    guest_id=owner_guest_id,
+                )
             newly_unlocked = self._evaluate_and_unlock(
                 conn, now, owner_user_id, owner_guest_id
             )
+            after_prog = self._get_progression_conn(conn, owner_user_id, owner_guest_id)
             conn.commit()
 
         stats = self.get_stats(user_id=owner_user_id, guest_id=owner_guest_id)
+        xp_gained = max(0, after_prog.total_xp - before_prog.total_xp)
+        ranked_up = after_prog.rank_level > before_prog.rank_level
         return RecordGameResponse(
             recorded_id=recorded_id,
             stats=stats,
             newly_unlocked_achievements=newly_unlocked,
+            xp_gained=xp_gained,
+            ranked_up=ranked_up,
+            is_new_discovery=is_new_discovery,
         )
 
     def get_stats(
@@ -316,6 +553,7 @@ class StorageService:
                 """,
                 params,
             ).fetchall()
+            progression = self._get_progression_conn(conn, owner_user_id, owner_guest_id)
 
         total_played = len(rows)
         total_won = sum(int(row["won"]) for row in rows)
@@ -374,6 +612,223 @@ class StorageService:
             best_streak=best_streak,
             by_mode=by_mode,
             by_category=by_category,
+            progression=progression,
+        )
+
+    def get_casebook(
+        self,
+        user_id: int | None = None,
+        guest_id: str | None = None,
+    ) -> CasebookResponse:
+        """Return all categories and items with spoiler fields hidden for undiscovered items."""
+        owner_user_id, owner_guest_id = _resolve_owner(user_id, guest_id)
+        where_clause, params = self._owner_filter(owner_user_id, owner_guest_id)
+
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT category_id, item_id, times_solved, discovered_at
+                FROM discovered_items
+                WHERE {where_clause}
+                """,
+                params,
+            ).fetchall()
+
+        discovered_map: dict[tuple[str, int], tuple[int, str]] = {
+            (str(r["category_id"]), int(r["item_id"])): (
+                int(r["times_solved"]),
+                str(r["discovered_at"]),
+            )
+            for r in rows
+        }
+
+        categories_out: list[CasebookCategory] = []
+        total_discovered = 0
+        total_items = 0
+
+        for catalog in self._catalog_service.list_categories():
+            cat_items: list[CasebookItem] = []
+            cat_discovered = 0
+            for item in catalog.items:
+                entry = discovered_map.get((catalog.id, item.id))
+                if entry is not None:
+                    cat_discovered += 1
+                    cat_items.append(
+                        CasebookItem(
+                            id=item.id,
+                            category_id=catalog.id,
+                            discovered=True,
+                            times_solved=entry[0],
+                            discovered_at=entry[1],
+                            name=item.name,
+                            description=item.description,
+                            interesting_fact=item.interesting_fact,
+                            emoji=item.emoji,
+                            image_url=item.image_url,
+                        )
+                    )
+                else:
+                    cat_items.append(
+                        CasebookItem(
+                            id=item.id,
+                            category_id=catalog.id,
+                            discovered=False,
+                        )
+                    )
+
+            total_discovered += cat_discovered
+            total_items += len(catalog.items)
+            categories_out.append(
+                CasebookCategory(
+                    id=catalog.id,
+                    title=catalog.title,
+                    icon=catalog.icon,
+                    accent_color=catalog.accent_color,
+                    discovered_count=cat_discovered,
+                    total_count=len(catalog.items),
+                    items=cat_items,
+                )
+            )
+
+        progress = round((total_discovered / total_items) * 100.0, 1) if total_items > 0 else 0.0
+        return CasebookResponse(
+            discovered_count=total_discovered,
+            total_count=total_items,
+            progress_percent=progress,
+            categories=categories_out,
+        )
+
+    def get_daily_completion(
+        self,
+        date_key: str,
+        user_id: int | None = None,
+        guest_id: str | None = None,
+    ) -> dict[str, object] | None:
+        """Return stored daily completion row for (owner, date_key), if any."""
+        owner_user_id, owner_guest_id = _resolve_owner(user_id, guest_id)
+        where_clause, params = self._owner_filter(owner_user_id, owner_guest_id)
+        with self.connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT date_key, category_id, item_id, won, hints_used, attempts, completed_at
+                FROM daily_completions
+                WHERE {where_clause} AND date_key = ?
+                """,
+                (*params, date_key),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "date_key": str(row["date_key"]),
+            "category_id": str(row["category_id"]),
+            "item_id": int(row["item_id"]),
+            "won": bool(int(row["won"])),
+            "hints_used": int(row["hints_used"]),
+            "attempts": int(row["attempts"]),
+            "completed_at": str(row["completed_at"]),
+        }
+
+    def get_daily_streak(
+        self,
+        today_key: str,
+        user_id: int | None = None,
+        guest_id: str | None = None,
+    ) -> int:
+        """Compute consecutive winning days up to today (or yesterday if today isn't solved yet)."""
+        owner_user_id, owner_guest_id = _resolve_owner(user_id, guest_id)
+        where_clause, params = self._owner_filter(owner_user_id, owner_guest_id)
+        with self.connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT date_key
+                FROM daily_completions
+                WHERE {where_clause} AND won = 1
+                """,
+                params,
+            ).fetchall()
+
+        won_dates: set[date] = set()
+        for r in rows:
+            try:
+                won_dates.add(date.fromisoformat(str(r["date_key"])))
+            except ValueError:
+                continue
+
+        if not won_dates:
+            return 0
+
+        today_date = date.fromisoformat(today_key)
+        cursor = today_date if today_date in won_dates else (today_date - timedelta(days=1))
+        streak = 0
+        while cursor in won_dates:
+            streak += 1
+            cursor -= timedelta(days=1)
+        return streak
+
+    def record_daily_completion(
+        self,
+        date_key: str,
+        category_id: str,
+        item_id: int,
+        target_name: str,
+        won: bool,
+        hints_used: int,
+        attempts: int,
+        user_id: int | None = None,
+        guest_id: str | None = None,
+    ) -> tuple[str, bool, list[AchievementItem], ProgressionInfo, int, bool]:
+        """Persist daily case completion and update casebook, achievements, and XP."""
+        owner_user_id, owner_guest_id = _resolve_owner(user_id, guest_id)
+        now = _utc_now_iso()
+
+        with self.connect() as conn:
+            before_prog = self._get_progression_conn(conn, owner_user_id, owner_guest_id)
+            conn.execute(
+                """
+                INSERT INTO daily_completions (
+                    date_key, category_id, item_id, won, hints_used, attempts,
+                    completed_at, user_id, guest_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    date_key,
+                    category_id,
+                    item_id,
+                    1 if won else 0,
+                    hints_used,
+                    attempts,
+                    now,
+                    owner_user_id,
+                    owner_guest_id,
+                ),
+            )
+            is_new_discovery = False
+            if won:
+                is_new_discovery = self._unlock_discovered_item(
+                    conn=conn,
+                    category_id=category_id,
+                    target_name=target_name,
+                    item_id=item_id,
+                    discovered_at=now,
+                    user_id=owner_user_id,
+                    guest_id=owner_guest_id,
+                )
+            newly_unlocked = self._evaluate_and_unlock(
+                conn, now, owner_user_id, owner_guest_id
+            )
+            after_prog = self._get_progression_conn(conn, owner_user_id, owner_guest_id)
+            conn.commit()
+
+        xp_gained = max(0, after_prog.total_xp - before_prog.total_xp)
+        ranked_up = after_prog.rank_level > before_prog.rank_level
+        return (
+            now,
+            is_new_discovery,
+            newly_unlocked,
+            after_prog,
+            xp_gained,
+            ranked_up,
         )
 
     def get_achievements(
@@ -420,6 +875,8 @@ class StorageService:
         with self.connect() as conn:
             conn.execute(f"DELETE FROM game_history WHERE {where_clause}", params)
             conn.execute(f"DELETE FROM user_achievements WHERE {where_clause}", params)
+            conn.execute(f"DELETE FROM discovered_items WHERE {where_clause}", params)
+            conn.execute(f"DELETE FROM daily_completions WHERE {where_clause}", params)
             conn.commit()
         return self.get_stats(user_id=owner_user_id, guest_id=owner_guest_id)
 
@@ -478,6 +935,95 @@ class StorageService:
             (cleaned_guest,),
         )
 
+        guest_discovered = conn.execute(
+            """
+            SELECT category_id, item_id, times_solved, discovered_at
+            FROM discovered_items
+            WHERE user_id IS NULL AND guest_id = ?
+            """,
+            (cleaned_guest,),
+        ).fetchall()
+
+        for row in guest_discovered:
+            cat_id = str(row["category_id"])
+            item_id = int(row["item_id"])
+            times = int(row["times_solved"])
+            disc_at = str(row["discovered_at"])
+            existing = conn.execute(
+                """
+                SELECT id, times_solved, discovered_at
+                FROM discovered_items
+                WHERE user_id = ? AND category_id = ? AND item_id = ?
+                """,
+                (user_id, cat_id, item_id),
+            ).fetchone()
+            if existing is not None:
+                earliest = min(str(existing["discovered_at"]), disc_at)
+                conn.execute(
+                    """
+                    UPDATE discovered_items
+                    SET times_solved = times_solved + ?, discovered_at = ?
+                    WHERE id = ?
+                    """,
+                    (times, earliest, int(existing["id"])),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO discovered_items (
+                        category_id, item_id, times_solved, discovered_at, user_id, guest_id
+                    )
+                    VALUES (?, ?, ?, ?, ?, NULL)
+                    """,
+                    (cat_id, item_id, times, disc_at, user_id),
+                )
+
+        conn.execute(
+            """
+            DELETE FROM discovered_items
+            WHERE user_id IS NULL AND guest_id = ?
+            """,
+            (cleaned_guest,),
+        )
+
+        guest_dailies = conn.execute(
+            """
+            SELECT date_key, category_id, item_id, won, hints_used, attempts, completed_at
+            FROM daily_completions
+            WHERE user_id IS NULL AND guest_id = ?
+            """,
+            (cleaned_guest,),
+        ).fetchall()
+
+        for row in guest_dailies:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO daily_completions (
+                    date_key, category_id, item_id, won, hints_used, attempts,
+                    completed_at, user_id, guest_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                """,
+                (
+                    str(row["date_key"]),
+                    str(row["category_id"]),
+                    int(row["item_id"]),
+                    int(row["won"]),
+                    int(row["hints_used"]),
+                    int(row["attempts"]),
+                    str(row["completed_at"]),
+                    user_id,
+                ),
+            )
+
+        conn.execute(
+            """
+            DELETE FROM daily_completions
+            WHERE user_id IS NULL AND guest_id = ?
+            """,
+            (cleaned_guest,),
+        )
+
         return migrated_games
 
     def _evaluate_and_unlock(
@@ -508,7 +1054,16 @@ class StorageService:
         ).fetchall()
         already_unlocked = {str(r["achievement_id"]) for r in existing_rows}
 
-        total_played = len(history_rows)
+        daily_rows = conn.execute(
+            f"""
+            SELECT category_id, won
+            FROM daily_completions
+            WHERE {where_clause}
+            """,
+            params,
+        ).fetchall()
+
+        total_played = len(history_rows) + len(daily_rows)
         won_outcomes = [int(r["won"]) for r in history_rows]
         _, best_streak = self._compute_streaks(won_outcomes)
 
@@ -529,15 +1084,27 @@ class StorageService:
             1
             for r in history_rows
             if int(r["won"]) == 1 and str(r["category_id"]) == "animals"
+        ) + sum(
+            1
+            for r in daily_rows
+            if int(r["won"]) == 1 and str(r["category_id"]) == "animals"
         )
         cities_won = sum(
             1
             for r in history_rows
             if int(r["won"]) == 1 and str(r["category_id"]) == "cities"
+        ) + sum(
+            1
+            for r in daily_rows
+            if int(r["won"]) == 1 and str(r["category_id"]) == "cities"
         )
         names_won = sum(
             1
             for r in history_rows
+            if int(r["won"]) == 1 and str(r["category_id"]) == "names"
+        ) + sum(
+            1
+            for r in daily_rows
             if int(r["won"]) == 1 and str(r["category_id"]) == "names"
         )
 

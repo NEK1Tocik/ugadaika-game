@@ -3,6 +3,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from app.models.progression import ProgressionInfo
+
 
 class RecordGameRequest(BaseModel):
     """Payload to record a completed game session."""
@@ -11,6 +13,7 @@ class RecordGameRequest(BaseModel):
     category_id: str = Field(min_length=1)
     mode: Literal["classic", "detective", "hints"]
     target_name: str = Field(min_length=1)
+    item_id: int | None = Field(default=None, ge=1)
     won: bool
     steps_count: int = Field(ge=0)
     duration_seconds: float = Field(default=0.0, ge=0.0)
@@ -46,6 +49,7 @@ class StatsSummary(BaseModel):
     best_streak: int
     by_mode: list[ModeStatsItem]
     by_category: list[CategoryStatsItem]
+    progression: ProgressionInfo
 
 
 class AchievementItem(BaseModel):
@@ -65,6 +69,9 @@ class RecordGameResponse(BaseModel):
     recorded_id: int
     stats: StatsSummary
     newly_unlocked_achievements: list[AchievementItem]
+    xp_gained: int = 0
+    ranked_up: bool = False
+    is_new_discovery: bool = False
 
 
 class AchievementsResponse(BaseModel):

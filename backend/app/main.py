@@ -6,8 +6,10 @@ from app.engines.classic_engine import ClassicEngineError
 from app.engines.detective_engine import InvalidSessionStateError, SessionNotFoundError
 from app.routes import (
     auth_router,
+    casebook_router,
     categories_router,
     classic_router,
+    daily_router,
     detective_router,
     hints_router,
     stats_router,
@@ -67,8 +69,10 @@ def unauthorized_exception_handler(_request: Request, exc: Exception) -> JSONRes
 
 
 app.include_router(auth_router)
+app.include_router(casebook_router)
 app.include_router(categories_router)
 app.include_router(classic_router)
+app.include_router(daily_router)
 app.include_router(detective_router)
 app.include_router(hints_router)
 app.include_router(stats_router)

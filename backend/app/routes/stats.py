@@ -8,7 +8,7 @@ from app.models.stats import (
     StatsSummary,
 )
 from app.routes.deps import OwnerIdentity, get_owner_identity
-from app.services.container import storage_service
+from app.services.container import daily_service, storage_service
 
 router = APIRouter(prefix="/api", tags=["stats"])
 
@@ -60,6 +60,10 @@ def reset_statistics(
 ) -> ResetStatsResponse:
     """Reset stored statistics and achievements ONLY for the current owner."""
     stats = storage_service.reset_all(
+        user_id=owner.user_id,
+        guest_id=owner.guest_id,
+    )
+    daily_service.reset_cached_progress(
         user_id=owner.user_id,
         guest_id=owner.guest_id,
     )
