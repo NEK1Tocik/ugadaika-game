@@ -5,6 +5,7 @@ from app.routes.classic import router as classic_router
 from app.routes.daily import router as daily_router
 from app.routes.detective import router as detective_router
 from app.routes.hints import router as hints_router
+from app.routes.leaderboard import router as leaderboard_router
 from app.routes.stats import router as stats_router
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "daily_router",
     "detective_router",
     "hints_router",
+    "leaderboard_router",
     "stats_router",
 ]

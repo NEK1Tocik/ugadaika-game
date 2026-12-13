@@ -16,6 +16,7 @@ import { DetectiveGameScreen } from './screens/DetectiveGameScreen'
 import { GoodbyeScreen } from './screens/GoodbyeScreen'
 import { HintsGameScreen } from './screens/HintsGameScreen'
 import { type HomeModalType, HomeScreen } from './screens/HomeScreen'
+import { LeaderboardScreen } from './screens/LeaderboardScreen'
 import { ModeScreen } from './screens/ModeScreen'
 import { ResultScreen } from './screens/ResultScreen'
 import type {
@@ -249,9 +250,11 @@ export function App() {
       ? 'Картотека дел'
       : screen === 'daily'
         ? 'Дело дня'
-        : selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
-          ? `Папка дела: ${selectedCategory.title}`
-          : 'Детективное бюро'
+        : screen === 'leaderboard'
+          ? 'Зал славы бюро'
+          : selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
+            ? `Папка дела: ${selectedCategory.title}`
+            : 'Детективное бюро'
 
   return (
     <div className="flex min-h-screen flex-col px-4 py-3 sm:px-6 lg:px-8">
@@ -275,6 +278,7 @@ export function App() {
               onStartGame={handleStartFromHome}
               onOpenDaily={() => setScreen('daily')}
               onOpenCasebook={() => setScreen('casebook')}
+              onOpenLeaderboard={() => setScreen('leaderboard')}
               onOpenModal={(modal) => setActiveModal(modal)}
             />
           )}
@@ -290,6 +294,14 @@ export function App() {
 
           {screen === 'casebook' && (
             <CasebookScreen key="casebook" onBack={handleGoHome} />
+          )}
+
+          {screen === 'leaderboard' && (
+            <LeaderboardScreen
+              key="leaderboard"
+              onBack={handleGoHome}
+              onOpenRegister={() => setActiveModal('auth-register')}
+            />
           )}
 
           {screen === 'categories' && (

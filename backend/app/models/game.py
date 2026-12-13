@@ -43,6 +43,24 @@ class ClassicGuessRequest(BaseModel):
     answers: list[bool] = Field(min_length=5, max_length=5)
 
 
+class ClassicXRayCard(BaseModel):
+    """Single card contribution in Classic mode X-Ray trace."""
+
+    card_index: int = Field(ge=1, le=5)
+    weight: int
+    answer: bool
+    contributed_value: int
+
+
+class ClassicXRayTrace(BaseModel):
+    """Binary decomposition trace for Classic mode."""
+
+    target_id: int = Field(ge=1)
+    binary_representation: str
+    formula: str
+    cards: list[ClassicXRayCard]
+
+
 class ClassicGuessResponse(BaseModel):
     """Response payload for POST /api/games/classic/guess."""
 
@@ -50,6 +68,7 @@ class ClassicGuessResponse(BaseModel):
     item: CatalogItem
     detective_mood: DetectiveMood
     detective_message: str
+    xray_trace: ClassicXRayTrace | None = None
 
 
 class DetectiveStartRequest(BaseModel):
@@ -77,6 +96,28 @@ class DetectiveConfirmRequest(BaseModel):
     confirmed: bool
 
 
+class DetectiveXRayStep(BaseModel):
+    """Single decision step in Detective mode X-Ray trace."""
+
+    step_number: int = Field(ge=1)
+    trait_key: str
+    question_text: str
+    answer: DetectiveAnswerChoice
+    candidates_before: int = Field(ge=0)
+    candidates_after: int = Field(ge=0)
+    eliminated_count: int = Field(ge=0)
+    information_gain: float = Field(ge=0.0)
+
+
+class DetectiveXRayTrace(BaseModel):
+    """Full decision log trace for Detective mode."""
+
+    initial_count: int = Field(ge=1)
+    total_questions: int = Field(ge=0)
+    steps: list[DetectiveXRayStep]
+    rejected_guesses: list[str] = Field(default_factory=list)
+
+
 class DetectiveStateResponse(BaseModel):
     """Response payload representing the current state of a Detective game."""
 
@@ -90,6 +131,7 @@ class DetectiveStateResponse(BaseModel):
     detective_message: str
     question: DetectiveQuestion | None = None
     guess_item: CatalogItem | None = None
+    xray_trace: DetectiveXRayTrace | None = None
 
 
 class HintsStartRequest(BaseModel):

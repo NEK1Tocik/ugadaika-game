@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion'
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Award,
   BookOpen,
@@ -6,6 +7,7 @@ import {
   Home,
   Lightbulb,
   RotateCcw,
+  Search,
   Shield,
   SlidersHorizontal,
   Trophy,
@@ -13,6 +15,7 @@ import {
 import { ConfettiBurst } from '../components/ConfettiBurst'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
 import { ItemPoster } from '../components/ItemPoster'
+import { XRayModal } from '../components/XRayModal'
 import type { GameResultData } from '../types/game'
 import { playClick } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
@@ -42,6 +45,11 @@ export function ResultScreen({
 }: ResultScreenProps) {
   const accent = getCategoryAccent(result.category.id, result.category.accent_color)
   const isWon = result.outcome === 'won'
+  const [showXRay, setShowXRay] = useState(false)
+
+  const hasXRay =
+    (result.mode === 'classic' && Boolean(result.classicXRay)) ||
+    (result.mode === 'detective' && Boolean(result.detectiveXRay))
 
   return (
     <motion.div
@@ -156,6 +164,20 @@ export function ResultScreen({
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {hasXRay && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick()
+                  setShowXRay(true)
+                }}
+                className="tactile-btn-base tactile-btn-amber font-heading inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold sm:text-sm"
+              >
+                <Search className="h-4 w-4" />
+                Как Шерлок это вычислил?
+              </button>
+            )}
+
             {onOpenCasebook && result.isNewDiscovery && (
               <button
                 type="button"
@@ -208,6 +230,18 @@ export function ResultScreen({
           </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {showXRay && hasXRay && (result.mode === 'classic' || result.mode === 'detective') && (
+          <XRayModal
+            mode={result.mode}
+            itemName={result.item.name}
+            classicTrace={result.classicXRay}
+            detectiveTrace={result.detectiveXRay}
+            onClose={() => setShowXRay(false)}
+          />
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }

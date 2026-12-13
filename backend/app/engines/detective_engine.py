@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass, field
 from uuid import uuid4
 
@@ -8,6 +9,8 @@ from app.models.game import (
     DetectiveQuestion,
     DetectiveStateResponse,
     DetectiveStatus,
+    DetectiveXRayStep,
+    DetectiveXRayTrace,
 )
 from app.services.catalog_service import CatalogService
 
@@ -30,6 +33,8 @@ class DetectiveSession:
     candidates: list[CatalogItem]
     asked_traits: set[str] = field(default_factory=set)
     rejected_ids: set[int] = field(default_factory=set)
+    rejected_guesses: list[str] = field(default_factory=list)
+    decision_log: list[DetectiveXRayStep] = field(default_factory=list)
     current_trait: str | None = None
     current_guess: CatalogItem | None = None
     question_number: int = 0
@@ -100,6 +105,8 @@ class DetectiveEngine:
 
         catalog = self._catalog_service.get_category(session.category_id)
         trait_key = session.current_trait
+        candidates_before = len(session.candidates)
+        info_gain = self._compute_information_gain(session.candidates, trait_key)
         session.asked_traits.add(trait_key)
         session.current_trait = None
 
@@ -114,6 +121,18 @@ class DetectiveEngine:
         # For "unknown", keep all remaining candidates intact.
 
         remaining = len(session.candidates)
+        session.decision_log.append(
+            DetectiveXRayStep(
+                step_number=len(session.decision_log) + 1,
+                trait_key=trait_key,
+                question_text=catalog.questions[trait_key],
+                answer=answer,
+                candidates_before=candidates_before,
+                candidates_after=remaining,
+                eliminated_count=max(0, candidates_before - remaining),
+                information_gain=info_gain,
+            )
+        )
         if remaining == 0:
             session.status = "contradiction"
             return self._build_response(
@@ -197,10 +216,13 @@ class DetectiveEngine:
                     f"Дело раскрыто! Я так и знал, что это «{guessed_item.name}» "
                     f"(вопросов задано: {session.question_number})."
                 ),
+                include_xray=True,
             )
 
         # Reject current guess and continue searching among remaining candidates.
         session.rejected_ids.add(guessed_item.id)
+        if guessed_item.name not in session.rejected_guesses:
+            session.rejected_guesses.append(guessed_item.name)
         session.candidates = [
             item
             for item in session.candidates
@@ -232,6 +254,7 @@ class DetectiveEngine:
                     f"Вот это поворот! Тогда остаётся последний кандидат — "
                     f"это «{session.current_guess.name}»?"
                 ),
+                include_xray=True,
             )
 
         next_trait = self._select_best_trait(
@@ -251,6 +274,7 @@ class DetectiveEngine:
                     f"Не попал! Попробую следующую версию из оставшихся {remaining}: "
                     f"это «{session.current_guess.name}»?"
                 ),
+                include_xray=True,
             )
 
         session.status = "question"
@@ -265,6 +289,7 @@ class DetectiveEngine:
                 f"Принято, исключаю «{guessed_item.name}» и продолжаю поиск! "
                 f"Осталось вариантов: {remaining}."
             ),
+            include_xray=True,
         )
 
     def get_session_state(self, session_id: str) -> DetectiveStateResponse:
@@ -314,6 +339,23 @@ class DetectiveEngine:
         return best_trait
 
     @staticmethod
+    def _compute_information_gain(
+        candidates: list[CatalogItem], trait_key: str
+    ) -> float:
+        """Compute binary split entropy (bits) of asking trait_key over candidates."""
+        total = len(candidates)
+        if total <= 1:
+            return 0.0
+        yes_count = sum(1 for item in candidates if item.traits[trait_key])
+        no_count = total - yes_count
+        if yes_count == 0 or no_count == 0:
+            return 0.0
+        p_yes = yes_count / total
+        p_no = no_count / total
+        entropy = -(p_yes * math.log2(p_yes) + p_no * math.log2(p_no))
+        return round(entropy, 2)
+
+    @staticmethod
     def _question_feedback(
         remaining: int,
         total: int,
@@ -345,6 +387,7 @@ class DetectiveEngine:
         questions: dict[str, str],
         mood: DetectiveMood,
         message: str,
+        include_xray: bool = False,
     ) -> DetectiveStateResponse:
         question = (
             DetectiveQuestion(
@@ -359,6 +402,17 @@ class DetectiveEngine:
             if session.status in ("guess", "won")
             else None
         )
+        should_attach_xray = include_xray or session.status in ("won", "contradiction")
+        xray_trace = (
+            DetectiveXRayTrace(
+                initial_count=session.total_count,
+                total_questions=len(session.decision_log),
+                steps=list(session.decision_log),
+                rejected_guesses=list(session.rejected_guesses),
+            )
+            if should_attach_xray
+            else None
+        )
         return DetectiveStateResponse(
             session_id=session.session_id,
             category_id=session.category_id,
@@ -370,4 +424,5 @@ class DetectiveEngine:
             detective_message=message,
             question=question,
             guess_item=guess_item,
+            xray_trace=xray_trace,
         )

@@ -9,6 +9,7 @@ import {
   Flame,
   Play,
   Settings,
+  Trophy,
 } from 'lucide-react'
 import { fetchCasebook, fetchDailyToday, fetchStatistics } from '../api/client'
 import { DetectiveAvatar } from '../components/DetectiveAvatar'
@@ -30,6 +31,7 @@ interface HomeScreenProps {
   onStartGame: () => void
   onOpenDaily: () => void
   onOpenCasebook: () => void
+  onOpenLeaderboard: () => void
   onOpenModal: (modal: Exclude<HomeModalType, null>) => void
 }
 
@@ -37,6 +39,7 @@ export function HomeScreen({
   onStartGame,
   onOpenDaily,
   onOpenCasebook,
+  onOpenLeaderboard,
   onOpenModal,
 }: HomeScreenProps) {
   const { user } = useAuth()
@@ -168,8 +171,8 @@ export function HomeScreen({
           </motion.button>
         </section>
 
-        {/* Нижний ряд Bento: 4 красочные плитки */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Средний ряд Bento: Картотека и Зал славы бюро */}
+        <section className="grid gap-4 sm:grid-cols-2">
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
@@ -195,6 +198,32 @@ export function HomeScreen({
             <ChevronRight className="h-4 w-4 text-[#5A6275] transition-transform group-hover:translate-x-0.5 dark:text-[#A6ADC2]" />
           </motion.button>
 
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              playClick()
+              onOpenLeaderboard()
+            }}
+            className="tactile-card group flex items-center gap-4 p-4 text-left transition hover:border-[#F43F5E] dark:hover:border-[#F43F5E]"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#BE123C] bg-[#F43F5E] text-white shadow-xs">
+              <Trophy className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-base font-bold text-[#1E2430] dark:text-[#F8F5EE]">
+                Рейтинг
+              </h2>
+              <p className="truncate text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
+                Зал славы бюро
+              </p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-[#5A6275] transition-transform group-hover:translate-x-0.5 dark:text-[#A6ADC2]" />
+          </motion.button>
+        </section>
+
+        {/* Нижний ряд Bento: Статистика, Достижения, Настройки */}
+        <section className="grid gap-4 sm:grid-cols-3">
           <motion.button
             type="button"
             whileHover={{ y: -3 }}

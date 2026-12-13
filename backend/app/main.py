@@ -12,6 +12,7 @@ from app.routes import (
     daily_router,
     detective_router,
     hints_router,
+    leaderboard_router,
     stats_router,
 )
 from app.services.auth_service import (
@@ -75,6 +76,7 @@ app.include_router(classic_router)
 app.include_router(daily_router)
 app.include_router(detective_router)
 app.include_router(hints_router)
+app.include_router(leaderboard_router)
 app.include_router(stats_router)
 
 

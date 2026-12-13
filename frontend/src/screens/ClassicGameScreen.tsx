@@ -163,6 +163,7 @@ export function ClassicGameScreen({
           statLabel: `Угадано за 5 карточек (№${response.guessed_number})`,
           stepsCount: cards.length,
           durationSeconds,
+          classicXRay: response.xray_trace ?? null,
         })
       } catch (error) {
         playError()

@@ -155,6 +155,7 @@ export function DetectiveGameScreen({
             stepsCount: nextState.question_number,
             sessionId: nextState.session_id,
             durationSeconds,
+            detectiveXRay: nextState.xray_trace ?? null,
           })
           return
         }

@@ -11,6 +11,8 @@ import type {
   DetectiveStateResponse,
   HealthResponse,
   HintsStateResponse,
+  LeaderboardResponse,
+  LeaderboardSortBy,
   LoginPayload,
   RecordGamePayload,
   RecordGameResponse,
@@ -299,5 +301,19 @@ export function requestDailyNextHint(): Promise<DailyStatusResponse> {
 export function giveUpDaily(): Promise<DailyStatusResponse> {
   return apiRequest<DailyStatusResponse>('/api/daily/today/give-up', {
     method: 'POST',
+  })
+}
+
+export function fetchLeaderboard(
+  sortBy: LeaderboardSortBy = 'xp',
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<LeaderboardResponse> {
+  const params = new URLSearchParams({
+    sort_by: sortBy,
+    limit: String(limit),
+  })
+  return apiRequest<LeaderboardResponse>(`/api/leaderboard?${params.toString()}`, {
+    signal,
   })
 }

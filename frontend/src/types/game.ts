@@ -21,6 +21,7 @@ export type ScreenId =
   | 'hints'
   | 'daily'
   | 'casebook'
+  | 'leaderboard'
   | 'result'
   | 'goodbye'
 
@@ -88,16 +89,49 @@ export interface ClassicCardsResponse {
   cards: BinaryCard[]
 }
 
+export interface ClassicXRayCard {
+  card_index: number
+  weight: number
+  answer: boolean
+  contributed_value: number
+}
+
+export interface ClassicXRayTrace {
+  target_id: number
+  binary_representation: string
+  formula: string
+  cards: ClassicXRayCard[]
+}
+
 export interface ClassicGuessResponse {
   guessed_number: number
   item: CatalogItem
   detective_mood: DetectiveMood
   detective_message: string
+  xray_trace?: ClassicXRayTrace | null
 }
 
 export interface DetectiveQuestion {
   trait_key: string
   text: string
+}
+
+export interface DetectiveXRayStep {
+  step_number: number
+  trait_key: string
+  question_text: string
+  answer: DetectiveAnswerChoice
+  candidates_before: number
+  candidates_after: number
+  eliminated_count: number
+  information_gain: number
+}
+
+export interface DetectiveXRayTrace {
+  initial_count: number
+  total_questions: number
+  steps: DetectiveXRayStep[]
+  rejected_guesses: string[]
 }
 
 export interface DetectiveStateResponse {
@@ -111,6 +145,7 @@ export interface DetectiveStateResponse {
   detective_message: string
   question: DetectiveQuestion | null
   guess_item: CatalogItem | null
+  xray_trace?: DetectiveXRayTrace | null
 }
 
 export interface HintsStateResponse {
@@ -143,6 +178,8 @@ export interface GameResultData {
   rankedUp?: boolean
   isNewDiscovery?: boolean
   progression?: ProgressionInfo
+  classicXRay?: ClassicXRayTrace | null
+  detectiveXRay?: DetectiveXRayTrace | null
 }
 
 export interface ModeStatsItem {
@@ -332,4 +369,30 @@ export interface UpdateProfilePayload {
   display_name?: string
   badge_icon?: BadgeIcon
   accent_color?: ProfileAccentColor
+}
+
+export type LeaderboardSortBy = 'xp' | 'casebook' | 'win_rate'
+
+export interface LeaderboardEntry {
+  rank_position: number
+  user_id: number
+  username: string
+  display_name: string
+  badge_icon: string
+  accent_color: string
+  total_xp: number
+  rank_title: string
+  games_played: number
+  wins: number
+  win_rate: number
+  casebook_count: number
+  daily_streak: number
+  is_current_user: boolean
+}
+
+export interface LeaderboardResponse {
+  sort_by: LeaderboardSortBy
+  total_detectives: number
+  entries: LeaderboardEntry[]
+  current_user_entry: LeaderboardEntry | null
 }

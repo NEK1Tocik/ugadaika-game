@@ -3,6 +3,8 @@ from app.models.game import (
     BinaryCard,
     ClassicCardsResponse,
     ClassicGuessResponse,
+    ClassicXRayCard,
+    ClassicXRayTrace,
 )
 from app.services.catalog_service import CatalogService
 
@@ -71,6 +73,26 @@ class ClassicEngine:
             )
 
         item = item_by_id[guessed_number]
+        cards_trace: list[ClassicXRayCard] = []
+        terms: list[str] = []
+        for idx, (weight, included) in enumerate(zip(self.WEIGHTS, answers), start=1):
+            val = weight if included else 0
+            cards_trace.append(
+                ClassicXRayCard(
+                    card_index=idx,
+                    weight=weight,
+                    answer=included,
+                    contributed_value=val,
+                )
+            )
+            terms.append(str(val))
+
+        xray_trace = ClassicXRayTrace(
+            target_id=guessed_number,
+            binary_representation="".join("1" if inc else "0" for inc in answers),
+            formula=f"{' + '.join(terms)} = {guessed_number}",
+            cards=cards_trace,
+        )
         return ClassicGuessResponse(
             guessed_number=guessed_number,
             item=item,
@@ -79,4 +101,5 @@ class ClassicEngine:
                 f"Элементарно! Сумма двоичных весов равна {guessed_number} — "
                 f"вы загадали «{item.name}»!"
             ),
+            xray_trace=xray_trace,
         )

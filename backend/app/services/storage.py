@@ -7,6 +7,9 @@ from app.models.progression import (
     CasebookCategory,
     CasebookItem,
     CasebookResponse,
+    LeaderboardEntry,
+    LeaderboardResponse,
+    LeaderboardSortBy,
     ProgressionInfo,
 )
 from app.models.stats import (
@@ -1153,6 +1156,209 @@ class StorageService:
         if user_id is not None:
             return "user_id = ?", (user_id,)
         return "user_id IS NULL AND guest_id = ?", (guest_id or DEFAULT_GUEST_ID,)
+
+    @staticmethod
+    def _compute_daily_streak_from_keys(
+        won_date_keys: list[str], today_key: str
+    ) -> int:
+        won_dates: set[date] = set()
+        for raw_key in won_date_keys:
+            try:
+                won_dates.add(date.fromisoformat(raw_key))
+            except ValueError:
+                continue
+
+        if not won_dates:
+            return 0
+
+        today_date = date.fromisoformat(today_key)
+        cursor = today_date if today_date in won_dates else (today_date - timedelta(days=1))
+        streak = 0
+        while cursor in won_dates:
+            streak += 1
+            cursor -= timedelta(days=1)
+        return streak
+
+    def get_leaderboard(
+        self,
+        sort_by: LeaderboardSortBy = "xp",
+        limit: int = 20,
+        current_user_id: int | None = None,
+        today_key: str | None = None,
+    ) -> LeaderboardResponse:
+        """Compute ranked leaderboard strictly across registered users (excluding guests)."""
+        resolved_today = today_key or datetime.now().date().isoformat()
+        with self.connect() as conn:
+            user_rows = conn.execute(
+                """
+                SELECT id, username, display_name, badge_icon, accent_color
+                FROM users
+                ORDER BY id ASC
+                """
+            ).fetchall()
+
+            if not user_rows:
+                return LeaderboardResponse(
+                    sort_by=sort_by,
+                    total_detectives=0,
+                    entries=[],
+                    current_user_entry=None,
+                )
+
+            history_by_user: dict[int, list[tuple[str, int, int]]] = {}
+            for row in conn.execute(
+                """
+                SELECT user_id, mode, won, steps_count
+                FROM game_history
+                WHERE user_id IS NOT NULL
+                """
+            ).fetchall():
+                uid = int(row["user_id"])
+                history_by_user.setdefault(uid, []).append(
+                    (str(row["mode"]), int(row["won"]), int(row["steps_count"]))
+                )
+
+            daily_outcomes_by_user: dict[int, list[int]] = {}
+            daily_won_dates_by_user: dict[int, list[str]] = {}
+            for row in conn.execute(
+                """
+                SELECT user_id, date_key, won
+                FROM daily_completions
+                WHERE user_id IS NOT NULL
+                """
+            ).fetchall():
+                uid = int(row["user_id"])
+                won_val = int(row["won"])
+                daily_outcomes_by_user.setdefault(uid, []).append(won_val)
+                if won_val == 1:
+                    daily_won_dates_by_user.setdefault(uid, []).append(str(row["date_key"]))
+
+            ach_counts: dict[int, int] = {
+                int(row["user_id"]): int(row["cnt"])
+                for row in conn.execute(
+                    """
+                    SELECT user_id, COUNT(*) AS cnt
+                    FROM user_achievements
+                    WHERE user_id IS NOT NULL
+                    GROUP BY user_id
+                    """
+                ).fetchall()
+            }
+
+            casebook_counts: dict[int, int] = {
+                int(row["user_id"]): int(row["cnt"])
+                for row in conn.execute(
+                    """
+                    SELECT user_id, COUNT(*) AS cnt
+                    FROM discovered_items
+                    WHERE user_id IS NOT NULL
+                    GROUP BY user_id
+                    """
+                ).fetchall()
+            }
+
+        raw_items: list[dict[str, object]] = []
+        for u in user_rows:
+            uid = int(u["id"])
+            h_rows = history_by_user.get(uid, [])
+            d_outcomes = daily_outcomes_by_user.get(uid, [])
+            d_dates = daily_won_dates_by_user.get(uid, [])
+            ach_cnt = ach_counts.get(uid, 0)
+            cb_cnt = casebook_counts.get(uid, 0)
+
+            games_played = len(h_rows)
+            wins = sum(w for _, w, _ in h_rows)
+            win_rate = _calc_win_rate(wins, games_played)
+
+            total_xp = self._progression_service.calculate_total_xp(
+                history_rows=h_rows,
+                daily_outcomes=d_outcomes,
+                unlocked_achievements_count=ach_cnt,
+                discovered_items_count=cb_cnt,
+            )
+            progression = self._progression_service.build_progression(total_xp)
+            daily_streak = self._compute_daily_streak_from_keys(d_dates, resolved_today)
+
+            raw_items.append(
+                {
+                    "user_id": uid,
+                    "username": str(u["username"]),
+                    "display_name": str(u["display_name"]),
+                    "badge_icon": str(u["badge_icon"]),
+                    "accent_color": str(u["accent_color"]),
+                    "total_xp": progression.total_xp,
+                    "rank_title": progression.rank_title,
+                    "games_played": games_played,
+                    "wins": wins,
+                    "win_rate": win_rate,
+                    "casebook_count": cb_cnt,
+                    "daily_streak": daily_streak,
+                    "is_current_user": current_user_id is not None and uid == current_user_id,
+                }
+            )
+
+        if sort_by == "casebook":
+            raw_items.sort(
+                key=lambda item: (
+                    int(item["casebook_count"]),  # type: ignore[arg-type]
+                    int(item["total_xp"]),        # type: ignore[arg-type]
+                    int(item["wins"]),            # type: ignore[arg-type]
+                    -int(item["user_id"]),        # type: ignore[arg-type]
+                ),
+                reverse=True,
+            )
+        elif sort_by == "win_rate":
+            has_qualified = any(int(item["games_played"]) >= 3 for item in raw_items)  # type: ignore[arg-type]
+            raw_items.sort(
+                key=lambda item: (
+                    (1 if int(item["games_played"]) >= 3 else 0) if has_qualified else 0,  # type: ignore[arg-type]
+                    float(item["win_rate"]),      # type: ignore[arg-type]
+                    int(item["wins"]),            # type: ignore[arg-type]
+                    int(item["total_xp"]),        # type: ignore[arg-type]
+                    -int(item["user_id"]),        # type: ignore[arg-type]
+                ),
+                reverse=True,
+            )
+        else:
+            raw_items.sort(
+                key=lambda item: (
+                    int(item["total_xp"]),        # type: ignore[arg-type]
+                    int(item["casebook_count"]),  # type: ignore[arg-type]
+                    int(item["wins"]),            # type: ignore[arg-type]
+                    -int(item["user_id"]),        # type: ignore[arg-type]
+                ),
+                reverse=True,
+            )
+
+        ranked_entries: list[LeaderboardEntry] = []
+        current_user_entry: LeaderboardEntry | None = None
+        for idx, item in enumerate(raw_items, start=1):
+            entry = LeaderboardEntry(
+                rank_position=idx,
+                user_id=int(item["user_id"]),           # type: ignore[arg-type]
+                username=str(item["username"]),
+                display_name=str(item["display_name"]),
+                badge_icon=str(item["badge_icon"]),
+                accent_color=str(item["accent_color"]),
+                total_xp=int(item["total_xp"]),         # type: ignore[arg-type]
+                rank_title=str(item["rank_title"]),
+                games_played=int(item["games_played"]), # type: ignore[arg-type]
+                wins=int(item["wins"]),                 # type: ignore[arg-type]
+                win_rate=float(item["win_rate"]),       # type: ignore[arg-type]
+                casebook_count=int(item["casebook_count"]),  # type: ignore[arg-type]
+                daily_streak=int(item["daily_streak"]), # type: ignore[arg-type]
+                is_current_user=bool(item["is_current_user"]),
+            )
+            ranked_entries.append(entry)
+            if entry.is_current_user:
+                current_user_entry = entry
+
+        return LeaderboardResponse(
+            sort_by=sort_by,
+            total_detectives=len(ranked_entries),
+            entries=ranked_entries[:limit],
+            current_user_entry=current_user_entry,
+        )
 
     @staticmethod
     def _compute_streaks(won_outcomes: list[int]) -> tuple[int, int]:
