@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Award, X } from 'lucide-react'
 import type { AchievementItem } from '../types/game'
+import { playClick } from '../utils/sound'
 
 interface AchievementToastProps {
   achievements: AchievementItem[]
@@ -44,7 +45,10 @@ export function AchievementToast({
 
             <button
               type="button"
-              onClick={() => onDismiss(item.id)}
+              onClick={() => {
+                playClick()
+                onDismiss(item.id)
+              }}
               aria-label="Закрыть уведомление"
               className="rounded-lg p-1 text-[#B45309] transition hover:bg-[#F59E0B]/20 dark:text-[#FBBF24]"
             >

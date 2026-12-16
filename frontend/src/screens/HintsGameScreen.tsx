@@ -21,7 +21,7 @@ import type {
   GameResultData,
   HintsStateResponse,
 } from '../types/game'
-import { playCardFlip, playError, playSuccess } from '../utils/sound'
+import { playCardFlip, playClick, playError, playSuccess } from '../utils/sound'
 import { getCategoryAccent } from '../utils/theme'
 
 interface HintsGameScreenProps {
@@ -248,7 +248,10 @@ export function HintsGameScreen({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBackToModes}
+          onClick={() => {
+            playClick()
+            onBackToModes()
+          }}
           className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -334,12 +337,12 @@ export function HintsGameScreen({
                 placeholder="Например: Лев, Санкт-Петербург или Александр..."
                 autoFocus
                 disabled={isBusy}
-                className="flex-1 rounded-2xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] px-4 py-3.5 text-base font-medium text-[#1E2430] outline-none transition focus:border-[#14B8A6] dark:border-[#3E445B] dark:bg-[#181A22] dark:text-[#F8F5EE] dark:focus:border-[#14B8A6]"
+                className="flex-1 rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] px-4 py-3.5 text-base font-medium text-[#1E2430] placeholder:text-[#5A6275]/75 outline-none transition focus:border-[#14B8A6] dark:border-[#3E445B] dark:bg-[#181A22] dark:text-[#F8F5EE] dark:placeholder:text-[#A6ADC2]/70 dark:focus:border-[#14B8A6]"
               />
               <button
                 type="submit"
                 disabled={isBusy}
-                className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-base font-extrabold"
+                className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-extrabold"
               >
                 <Send className="h-4 w-4" />
                 Проверить

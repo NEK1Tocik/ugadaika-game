@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { resetStatistics } from '../api/client'
 import { playClick, playError, playSuccess } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface SettingsModalProps {
   onClose: () => void
@@ -29,6 +30,7 @@ export function SettingsModal({
   soundEnabled,
   onToggleSound,
 }: SettingsModalProps) {
+  useEscapeKey(onClose)
   const [confirmReset, setConfirmReset] = useState(false)
   const [isResetting, setIsResetting] = useState(false)
   const [resetMessage, setResetMessage] = useState<string | null>(null)
@@ -50,7 +52,7 @@ export function SettingsModal({
       await resetStatistics()
       playSuccess()
       setConfirmReset(false)
-      setResetMessage('Статистика и достижения успешно сброшены.')
+      setResetMessage('Статистика, картотека и достижения сброшены.')
     } catch (err) {
       playError()
       setResetError(
@@ -75,9 +77,9 @@ export function SettingsModal({
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2 }}
         onClick={(event) => event.stopPropagation()}
-        className="tactile-card w-full max-w-md overflow-hidden p-6"
+        className="tactile-card flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#047857] bg-[#10B981] text-white">
               <Settings className="h-5 w-5" />
@@ -98,14 +100,14 @@ export function SettingsModal({
               playClick()
               onClose()
             }}
-            aria-label="Закрыть окно"
+            aria-label="Закрыть настройки"
             className="tactile-btn-base tactile-btn-neutral flex h-9 w-9 items-center justify-center rounded-xl"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-5 space-y-3.5">
+        <div className="space-y-3.5 overflow-y-auto p-6">
           {/* Переключатель темы */}
           <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#1E2430]/15 bg-[#FFF8EE] px-4 py-3.5 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
             <div>
@@ -171,7 +173,7 @@ export function SettingsModal({
                     История и награды
                   </p>
                   <p className="text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
-                    Очистить статистику в базе данных
+                    Очистить статистику и прогресс
                   </p>
                 </div>
                 <button
@@ -233,7 +235,7 @@ export function SettingsModal({
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end">
+        <div className="flex justify-end border-t-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
           <button
             type="button"
             onClick={() => {

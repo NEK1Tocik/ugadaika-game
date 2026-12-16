@@ -147,7 +147,7 @@ export function HomeScreen({
                     {daily ? `Дело дня №${daily.case_number}` : 'Дело дня'}
                   </span>
                   {daily && daily.daily_streak > 0 && (
-                    <span className="font-heading inline-flex items-center gap-1 rounded-md border border-[#B45309]/40 bg-[#FFF8EE] px-1.5 py-0.5 text-[11px] font-extrabold text-[#92400E] dark:border-[#F59E0B]/40 dark:bg-[#1C1F2B] dark:text-[#FBBF24]">
+                    <span className="font-heading inline-flex items-center gap-1 rounded-md border border-[#B45309]/40 bg-[#FFF8EE] px-1.5 py-0.5 text-xs font-extrabold text-[#92400E] dark:border-[#F59E0B]/40 dark:bg-[#1C1F2B] dark:text-[#FBBF24]">
                       <Flame className="h-3 w-3" />
                       {daily.daily_streak}
                     </span>

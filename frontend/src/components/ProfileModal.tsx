@@ -24,6 +24,7 @@ import {
   getProfileAccentConfig,
 } from '../utils/profileTheme'
 import { playClick, playError, playSuccess } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 import { ProfileBadgeGlyph } from './ProfileBadgeGlyph'
 import { RankProgressBar } from './RankProgressBar'
 
@@ -45,6 +46,7 @@ function formatJoinDate(iso: string): string {
 
 export function ProfileModal({ onClose }: ProfileModalProps) {
   const { user, updateProfile, logout } = useAuth()
+  useEscapeKey(onClose)
 
   const [displayName, setDisplayName] = useState(user?.display_name ?? '')
   const [badgeIcon, setBadgeIcon] = useState<BadgeIcon>(
@@ -138,24 +140,24 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2 }}
         onClick={(event) => event.stopPropagation()}
-        className="tactile-card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden"
+        className="tactile-card flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden"
       >
         {/* Цветная шапка удостоверения */}
         <div
-          className={`flex items-center justify-between gap-3 border-b-2 border-[#1E2430] px-6 py-5 dark:border-[#353A4E] ${activeAccent.bgClass} ${activeAccent.textOnBgClass}`}
+          className={`flex items-center justify-between gap-3 border-b-2 border-[#1E2430] px-6 py-4 dark:border-[#353A4E] ${activeAccent.bgClass} ${activeAccent.textOnBgClass}`}
         >
-          <div className="flex items-center gap-3.5">
+          <div className="flex min-w-0 items-center gap-3.5">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#1E2430] bg-white text-[#1E2430] shadow-[0_3px_0_rgba(30,36,48,0.2)]">
               <ProfileBadgeGlyph iconId={badgeIcon} className="h-7 w-7 stroke-[2.3]" />
             </div>
-            <div>
-              <span className="font-heading block text-[11px] font-extrabold tracking-widest uppercase opacity-90">
+            <div className="min-w-0">
+              <span className="font-heading block text-xs font-extrabold tracking-wider uppercase opacity-90">
                 Удостоверение сыщика
               </span>
-              <h3 className="font-heading text-xl font-extrabold leading-tight sm:text-2xl">
+              <h3 className="font-heading truncate text-xl font-extrabold leading-tight sm:text-2xl">
                 {displayName.trim() || user.display_name}
               </h3>
-              <p className="text-xs font-semibold opacity-90">
+              <p className="truncate text-xs font-semibold opacity-90">
                 @{user.username} · В бюро с {formatJoinDate(user.created_at)}
               </p>
             </div>

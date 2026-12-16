@@ -50,7 +50,7 @@ export function RankProgressBar({ progression, compact = false }: RankProgressBa
           />
         </div>
 
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#64748B] dark:text-[#9CA3AF]">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#5A6275] dark:text-[#A6ADC2]">
           {progression.next_rank_title && progression.next_rank_xp !== null ? (
             <>
               <span>

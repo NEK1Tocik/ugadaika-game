@@ -12,6 +12,7 @@ import {
 import { fetchStatistics } from '../api/client'
 import type { StatsSummary } from '../types/game'
 import { playClick } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface StatsModalProps {
   onClose: () => void
@@ -30,6 +31,7 @@ const CATEGORY_BAR_COLORS: Record<string, string> = {
 }
 
 export function StatsModal({ onClose }: StatsModalProps) {
+  useEscapeKey(onClose)
   const [stats, setStats] = useState<StatsSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +69,7 @@ export function StatsModal({ onClose }: StatsModalProps) {
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2 }}
         onClick={(event) => event.stopPropagation()}
-        className="tactile-card flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden"
+        className="tactile-card flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden"
       >
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
           <div className="flex items-center gap-3">
@@ -79,7 +81,7 @@ export function StatsModal({ onClose }: StatsModalProps) {
                 Статистика сыщика
               </h3>
               <p className="text-xs font-medium text-[#5A6275] dark:text-[#A6ADC2]">
-                История всех расследований в SQLite
+                История всех расследований
               </p>
             </div>
           </div>
@@ -180,9 +182,9 @@ export function StatsModal({ onClose }: StatsModalProps) {
                             Побед: {item.won} из {item.played} ({item.win_rate}%)
                           </span>
                         </div>
-                        <div className="h-3 w-full overflow-hidden rounded-full border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
+                        <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
                           <div
-                            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                            className={`h-full transition-all duration-500 ${barColor}`}
                             style={{ width: `${item.played > 0 ? Math.max(4, item.win_rate) : 0}%` }}
                           />
                         </div>
@@ -214,9 +216,9 @@ export function StatsModal({ onClose }: StatsModalProps) {
                             Побед: {cat.won} из {cat.played} ({cat.win_rate}%)
                           </span>
                         </div>
-                        <div className="h-3 w-full overflow-hidden rounded-full border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
+                        <div className="h-3 w-full overflow-hidden rounded-lg border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
                           <div
-                            className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                            className={`h-full transition-all duration-500 ${barColor}`}
                             style={{ width: `${cat.played > 0 ? Math.max(4, cat.win_rate) : 0}%` }}
                           />
                         </div>

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BookOpen, Search, X } from 'lucide-react'
 import type { CategoryItemSummary } from '../types/game'
+import { playClick } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface CatalogCheatSheetModalProps {
   isOpen: boolean
@@ -16,6 +18,7 @@ export function CatalogCheatSheetModal({
   categoryTitle,
   items,
 }: CatalogCheatSheetModalProps) {
+  useEscapeKey(onClose, isOpen)
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
@@ -62,7 +65,10 @@ export function CatalogCheatSheetModal({
               </div>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  playClick()
+                  onClose()
+                }}
                 aria-label="Закрыть шпаргалку"
                 className="tactile-btn-base tactile-btn-neutral flex h-9 w-9 items-center justify-center rounded-xl"
               >

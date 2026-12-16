@@ -1,4 +1,4 @@
-import { Home, KeyRound, LogOut, Moon, Search, Sun } from 'lucide-react'
+import { Home, KeyRound, Moon, Search, Sun } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 import { getProfileAccentConfig } from '../utils/profileTheme'
 import { playClick } from '../utils/sound'
@@ -8,11 +8,9 @@ interface HeaderProps {
   isDark: boolean
   onToggleTheme: () => void
   onGoHome: () => void
-  onEndSession: () => void
   onOpenAuth: () => void
   onOpenProfile: () => void
   showHomeButton: boolean
-  showEndSessionButton: boolean
   subtitle?: string
 }
 
@@ -20,11 +18,9 @@ export function Header({
   isDark,
   onToggleTheme,
   onGoHome,
-  onEndSession,
   onOpenAuth,
   onOpenProfile,
   showHomeButton,
-  showEndSessionButton,
   subtitle,
 }: HeaderProps) {
   const { user } = useAuth()
@@ -38,13 +34,16 @@ export function Header({
           playClick()
           onGoHome()
         }}
-        className="group flex items-center gap-3 text-left transition hover:opacity-95"
+        title={showHomeButton ? 'Вернуться на главный экран' : 'Угадай-ка'}
+        className={`group flex cursor-pointer items-center gap-3 rounded-2xl text-left transition ${
+          showHomeButton ? 'hover:opacity-90' : ''
+        }`}
       >
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-[4px] border-[#C94326] bg-[#FF6B4A] text-white shadow-sm transition-transform group-hover:-rotate-3">
           <Search className="h-5 w-5 stroke-[2.5]" />
         </div>
         <div>
-          <span className="font-heading block text-xl font-extrabold tracking-tight text-[#1E2430] sm:text-2xl dark:text-[#F8F5EE]">
+          <span className="font-heading block text-xl font-extrabold tracking-tight text-[#1E2430] transition-colors group-hover:text-[#FF6B4A] sm:text-2xl dark:text-[#F8F5EE] dark:group-hover:text-[#FF8A70]">
             Угадай-ка
           </span>
           {subtitle && (
@@ -120,20 +119,6 @@ export function Header({
             <Moon className="h-4 w-4 text-[#1E2430]" />
           )}
         </button>
-
-        {showEndSessionButton && (
-          <button
-            type="button"
-            onClick={() => {
-              playClick()
-              onEndSession()
-            }}
-            className="tactile-btn-base tactile-btn-rose font-heading inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold sm:text-sm"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Выйти</span>
-          </button>
-        )}
       </div>
     </header>
   )

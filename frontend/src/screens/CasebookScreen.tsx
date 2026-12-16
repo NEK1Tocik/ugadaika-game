@@ -6,6 +6,7 @@ import { ErrorRecoveryCard } from '../components/ErrorRecoveryCard'
 import { ItemPoster } from '../components/ItemPoster'
 import type { CasebookCategory, CasebookItem, CasebookResponse } from '../types/game'
 import { playClick } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface CasebookScreenProps {
   onBack: () => void
@@ -23,6 +24,7 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all')
   const [onlyDiscovered, setOnlyDiscovered] = useState(false)
   const [selected, setSelected] = useState<SelectedDossier | null>(null)
+  useEscapeKey(() => setSelected(null), Boolean(selected))
 
   const loadData = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -98,7 +100,7 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
             playClick()
             onBack()
           }}
-          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold"
+          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
           На главную
@@ -138,7 +140,7 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                 <h2 className="font-heading text-2xl font-extrabold text-[#1E2430] sm:text-3xl dark:text-[#F8F5EE]">
                   Картотека дел
                 </h2>
-                <p className="mt-1 text-sm text-[#4B5563] dark:text-[#A1A8BA]">
+                <p className="mt-1 text-sm text-[#5A6275] dark:text-[#A6ADC2]">
                   Собирайте досье на все {data.total_count} объектов — победы в любом режиме открывают карточки и приносят XP.
                 </p>
               </div>
@@ -197,7 +199,7 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                 className={`font-heading inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition ${
                   onlyDiscovered
                     ? 'border-[#047857] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/60 dark:bg-[#182B27] dark:text-emerald-300'
-                    : 'border-[#1E2430]/20 bg-[#FFF8EE] text-[#4B5563] dark:border-[#353A4E] dark:bg-[#1C1F2B] dark:text-[#A1A8BA]'
+                    : 'border-[#1E2430]/20 bg-[#FFF8EE] text-[#5A6275] dark:border-[#353A4E] dark:bg-[#1C1F2B] dark:text-[#A6ADC2]'
                 }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -240,11 +242,11 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                           </div>
                         )}
                       </div>
-                      <div className="flex flex-1 flex-col justify-between p-2.5">
+                      <div className="flex flex-1 flex-col justify-between p-3">
                         <p className="font-heading line-clamp-2 text-sm font-extrabold text-[#1E2430] dark:text-[#F8F5EE]">
                           {item.name}
                         </p>
-                        <div className="mt-2 flex items-center justify-between text-[11px] font-bold text-[#64748B] dark:text-[#9CA3AF]">
+                        <div className="mt-2 flex items-center justify-between text-xs font-bold text-[#5A6275] dark:text-[#A6ADC2]">
                           <span>{categoryTitle}</span>
                           <span className="text-[#047857] dark:text-emerald-300">
                             ×{item.times_solved}
@@ -257,13 +259,13 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                       key={`${item.category_id}-${item.id}`}
                       className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#1E2430]/20 bg-[#EFE6D5]/60 p-4 text-center dark:border-[#353A4E] dark:bg-[#1C1F2B]/70"
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] text-[#64748B] dark:border-[#353A4E] dark:bg-[#232634] dark:text-[#9CA3AF]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] text-[#5A6275] dark:border-[#353A4E] dark:bg-[#232634] dark:text-[#A6ADC2]">
                         <Lock className="h-4 w-4" />
                       </div>
-                      <span className="font-heading mt-2.5 text-xs font-extrabold tracking-wider text-[#64748B] uppercase dark:text-[#9CA3AF]">
+                      <span className="font-heading mt-2.5 text-xs font-extrabold tracking-wider text-[#5A6275] uppercase dark:text-[#A6ADC2]">
                         Дело №{String(item.id).padStart(2, '0')}
                       </span>
-                      <span className="mt-1 rounded border border-[#1E2430]/20 px-1.5 py-0.5 text-[10px] font-extrabold tracking-widest text-[#64748B] uppercase dark:border-[#353A4E] dark:text-[#9CA3AF]">
+                      <span className="mt-1 rounded-md border border-[#1E2430]/20 px-2 py-0.5 text-xs font-extrabold tracking-wider text-[#5A6275] uppercase dark:border-[#353A4E] dark:text-[#A6ADC2]">
                         СЕКРЕТНО
                       </span>
                     </div>
@@ -289,9 +291,9 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 8 }}
               onClick={(event) => event.stopPropagation()}
-              className="tactile-card w-full max-w-lg overflow-hidden"
+              className="tactile-card flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between border-b-2 border-[#1E2430]/15 bg-[#FFF8EE] px-5 py-3.5 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
+              <div className="flex items-center justify-between border-b-2 border-[#1E2430]/15 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
                 <span className="font-heading text-xs font-extrabold tracking-wider text-[#047857] uppercase dark:text-emerald-300">
                   Архивное досье · {selected.categoryTitle}
                 </span>
@@ -302,13 +304,13 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                     setSelected(null)
                   }}
                   aria-label="Закрыть досье"
-                  className="tactile-btn-base tactile-btn-neutral flex h-8 w-8 items-center justify-center rounded-xl"
+                  className="tactile-btn-base tactile-btn-neutral flex h-9 w-9 items-center justify-center rounded-xl"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="space-y-4 p-5 sm:p-6">
+              <div className="space-y-4 overflow-y-auto p-6">
                 <ItemPoster
                   item={{
                     id: selected.item.id,
@@ -328,7 +330,7 @@ export function CasebookScreen({ onBack }: CasebookScreenProps) {
                 </div>
 
                 {selected.item.description && (
-                  <p className="text-sm leading-relaxed text-[#4B5563] dark:text-[#A1A8BA]">
+                  <p className="text-sm leading-relaxed text-[#5A6275] dark:text-[#A6ADC2]">
                     {selected.item.description}
                   </p>
                 )}

@@ -23,7 +23,6 @@ export type ScreenId =
   | 'casebook'
   | 'leaderboard'
   | 'result'
-  | 'goodbye'
 
 export interface HealthResponse {
   status: string

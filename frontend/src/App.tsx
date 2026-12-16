@@ -13,7 +13,6 @@ import { CasebookScreen } from './screens/CasebookScreen'
 import { ClassicGameScreen } from './screens/ClassicGameScreen'
 import { DailyCaseScreen } from './screens/DailyCaseScreen'
 import { DetectiveGameScreen } from './screens/DetectiveGameScreen'
-import { GoodbyeScreen } from './screens/GoodbyeScreen'
 import { HintsGameScreen } from './screens/HintsGameScreen'
 import { type HomeModalType, HomeScreen } from './screens/HomeScreen'
 import { LeaderboardScreen } from './screens/LeaderboardScreen'
@@ -240,11 +239,6 @@ export function App() {
     setScreen('home')
   }
 
-  const handleEndSession = () => {
-    setActiveModal(null)
-    setScreen('goodbye')
-  }
-
   const headerSubtitle =
     screen === 'casebook'
       ? 'Картотека дел'
@@ -252,7 +246,7 @@ export function App() {
         ? 'Дело дня'
         : screen === 'leaderboard'
           ? 'Зал славы бюро'
-          : selectedCategory && screen !== 'home' && screen !== 'categories' && screen !== 'goodbye'
+          : selectedCategory && screen !== 'home' && screen !== 'categories'
             ? `Папка дела: ${selectedCategory.title}`
             : 'Детективное бюро'
 
@@ -262,11 +256,9 @@ export function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((prev) => !prev)}
         onGoHome={handleGoHome}
-        onEndSession={handleEndSession}
         onOpenAuth={() => setActiveModal('auth-login')}
         onOpenProfile={() => setActiveModal('profile')}
-        showHomeButton={screen !== 'home' && screen !== 'goodbye'}
-        showEndSessionButton={screen !== 'goodbye'}
+        showHomeButton={screen !== 'home'}
         subtitle={headerSubtitle}
       />
 
@@ -365,10 +357,6 @@ export function App() {
               onOpenCasebook={() => setScreen('casebook')}
               onGoHome={handleGoHome}
             />
-          )}
-
-          {screen === 'goodbye' && (
-            <GoodbyeScreen key="goodbye" onReturnToGame={handleGoHome} />
           )}
         </AnimatePresence>
       </main>

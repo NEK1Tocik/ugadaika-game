@@ -35,6 +35,21 @@
     background-size: 24px 24px;
     color: #f8f5ee;
   }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 3px solid #ff6b4a;
+    outline-offset: 2px;
+  }
 }
 
 @layer utilities {
@@ -48,6 +63,10 @@
 
   .tactile-btn-primary {
     @apply border-[#C94326] bg-[#FF6B4A] text-white hover:bg-[#FF7B5D];
+  }
+
+  .tactile-btn-secondary {
+    @apply border-[#0369A1] bg-[#0EA5E9] text-white hover:bg-[#38BDF8];
   }
 
   .tactile-btn-emerald {

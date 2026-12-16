@@ -180,6 +180,7 @@ export function DetectiveGameScreen({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
@@ -262,7 +263,10 @@ export function DetectiveGameScreen({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBackToModes}
+          onClick={() => {
+            playClick()
+            onBackToModes()
+          }}
           className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -275,7 +279,10 @@ export function DetectiveGameScreen({
           </span>
           <button
             type="button"
-            onClick={() => setCheatSheetOpen((prev) => !prev)}
+            onClick={() => {
+              playClick()
+              setCheatSheetOpen((prev) => !prev)
+            }}
             className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold"
           >
             <BookOpen className="h-3.5 w-3.5 text-[#0EA5E9]" />
@@ -355,9 +362,9 @@ export function DetectiveGameScreen({
               {Math.min(100, Math.max(0, confidencePercent))}%
             </span>
           </div>
-          <div className="h-3.5 w-full overflow-hidden rounded-full border-2 border-[#1E2430]/20 bg-[#FFF8EE] dark:border-[#3E445B] dark:bg-[#181A22]">
+          <div className="h-3.5 w-full overflow-hidden rounded-lg border-2 border-[#1E2430]/20 bg-[#FFF8EE] dark:border-[#3E445B] dark:bg-[#181A22]">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FF6B4A] to-[#10B981]"
+              className="h-full bg-gradient-to-r from-[#F59E0B] via-[#FF6B4A] to-[#10B981]"
               animate={{ width: `${Math.min(100, Math.max(6, confidencePercent))}%` }}
               transition={{ duration: 0.35 }}
             />

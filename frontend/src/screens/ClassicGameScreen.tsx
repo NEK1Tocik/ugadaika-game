@@ -243,7 +243,10 @@ export function ClassicGameScreen({
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
-          onClick={onBackToModes}
+          onClick={() => {
+            playClick()
+            onBackToModes()
+          }}
           className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />

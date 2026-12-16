@@ -112,7 +112,7 @@ export function LeaderboardScreen({ onBack, onOpenRegister }: LeaderboardScreenP
             playClick()
             onBack()
           }}
-          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold"
+          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
           На главную
@@ -218,7 +218,7 @@ export function LeaderboardScreen({ onBack, onOpenRegister }: LeaderboardScreenP
                             #{entry.rank_position} место
                           </span>
                           {entry.is_current_user && (
-                            <span className="font-heading rounded-md bg-[#FF6B4A] px-2 py-0.5 text-[11px] font-extrabold text-white">
+                            <span className="font-heading rounded-md bg-[#FF6B4A] px-2 py-0.5 text-xs font-extrabold text-white">
                               Вы
                             </span>
                           )}
@@ -280,7 +280,7 @@ export function LeaderboardScreen({ onBack, onOpenRegister }: LeaderboardScreenP
                               {entry.display_name}
                             </span>
                             {entry.is_current_user && (
-                              <span className="font-heading rounded-md bg-[#FF6B4A] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                              <span className="font-heading rounded-md bg-[#FF6B4A] px-2 py-0.5 text-xs font-extrabold text-white">
                                 Вы
                               </span>
                             )}

@@ -13,6 +13,7 @@ import {
 import { fetchStatistics } from '../api/client'
 import { useAuth } from '../context/useAuth'
 import { playClick, playError, playSuccess } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface AuthModalProps {
   initialTab?: 'login' | 'register'
@@ -26,6 +27,7 @@ export function AuthModal({
   onAuthenticated,
 }: AuthModalProps) {
   const { login, register } = useAuth()
+  useEscapeKey(onClose)
   const [tab, setTab] = useState<'login' | 'register'>(initialTab)
 
   const [username, setUsername] = useState('')
@@ -131,7 +133,7 @@ export function AuthModal({
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2 }}
         onClick={(event) => event.stopPropagation()}
-        className="tactile-card w-full max-w-md overflow-hidden"
+        className="tactile-card flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden"
       >
         {/* Шапка модалки */}
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
@@ -162,7 +164,7 @@ export function AuthModal({
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="overflow-y-auto p-6">
           {/* Две тактильные вкладки */}
           <div className="grid grid-cols-2 gap-2.5">
             <button

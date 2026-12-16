@@ -217,7 +217,7 @@ export function DailyCaseScreen({
             playClick()
             onBack()
           }}
-          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold"
+          className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold"
         >
           <ArrowLeft className="h-4 w-4" />
           На главную
@@ -310,7 +310,7 @@ export function DailyCaseScreen({
 
                 {daily.wrong_guesses.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#64748B] dark:text-[#9CA3AF]">
+                    <span className="text-xs font-bold text-[#5A6275] dark:text-[#A6ADC2]">
                       Не подошло:
                     </span>
                     {daily.wrong_guesses.map((w) => (
@@ -339,12 +339,12 @@ export function DailyCaseScreen({
                       placeholder="Введите название объекта..."
                       disabled={isSubmitting}
                       autoFocus
-                      className="flex-1 rounded-2xl border-2 border-[#1E2430] bg-white px-4 py-3 text-base font-semibold text-[#1E2430] placeholder:text-[#9CA3AF] focus:outline-none dark:border-[#3E445B] dark:bg-[#1C1F2B] dark:text-[#F8F5EE]"
+                      className="flex-1 rounded-xl border-2 border-[#1E2430]/20 bg-[#FFF8EE] px-4 py-3 text-base font-semibold text-[#1E2430] placeholder:text-[#5A6275]/75 focus:border-[#F59E0B] focus:outline-none dark:border-[#3E445B] dark:bg-[#1C1F2B] dark:text-[#F8F5EE] dark:placeholder:text-[#A6ADC2]/70"
                     />
                     <button
                       type="submit"
                       disabled={isSubmitting || !guessInput.trim()}
-                      className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold disabled:opacity-50"
+                      className="tactile-btn-base tactile-btn-primary font-heading inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold"
                     >
                       <Send className="h-4 w-4" />
                       Проверить
@@ -356,7 +356,7 @@ export function DailyCaseScreen({
                       type="button"
                       disabled={isSubmitting || daily.hints_revealed >= daily.total_hints}
                       onClick={handleNextHint}
-                      className="tactile-btn-base tactile-btn-amber font-heading inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-50"
+                      className="tactile-btn-base tactile-btn-amber font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold"
                     >
                       <HelpCircle className="h-4 w-4" />
                       Ещё улика ({daily.hints_revealed}/{daily.total_hints})
@@ -366,7 +366,7 @@ export function DailyCaseScreen({
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleGiveUp}
-                      className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold"
+                      className="tactile-btn-base tactile-btn-neutral font-heading inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
                     >
                       <Flag className="h-4 w-4" />
                       Вскрыть ответ
@@ -417,12 +417,12 @@ export function DailyCaseScreen({
                         {daily.completion.item.name}
                       </h3>
 
-                      <p className="text-sm leading-relaxed text-[#4B5563] dark:text-[#A1A8BA]">
+                      <p className="text-sm leading-relaxed text-[#5A6275] dark:text-[#A6ADC2]">
                         {daily.completion.item.description}
                       </p>
 
                       <div className="rounded-2xl border-2 border-[#B45309]/25 bg-[#FEF3C7]/60 p-3.5 dark:border-[#F59E0B]/30 dark:bg-[#2F291E]">
-                        <p className="font-heading text-[11px] font-extrabold tracking-wider text-[#B45309] uppercase dark:text-[#FBBF24]">
+                        <p className="font-heading text-xs font-extrabold tracking-wider text-[#B45309] uppercase dark:text-[#FBBF24]">
                           Интересный факт
                         </p>
                         <p className="mt-1 text-sm text-[#1E2430] dark:text-[#F8F5EE]">

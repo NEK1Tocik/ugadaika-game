@@ -19,6 +19,7 @@ import {
 import { fetchAchievements } from '../api/client'
 import type { AchievementsResponse } from '../types/game'
 import { playClick } from '../utils/sound'
+import { useEscapeKey } from '../utils/useEscapeKey'
 
 interface AchievementsModalProps {
   onClose: () => void
@@ -49,6 +50,7 @@ function formatUnlockDate(iso: string | null): string {
 }
 
 export function AchievementsModal({ onClose }: AchievementsModalProps) {
+  useEscapeKey(onClose)
   const [data, setData] = useState<AchievementsResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -91,7 +93,7 @@ export function AchievementsModal({ onClose }: AchievementsModalProps) {
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2 }}
         onClick={(event) => event.stopPropagation()}
-        className="tactile-card flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden"
+        className="tactile-card flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden"
       >
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#1E2430]/10 bg-[#FFF8EE] px-6 py-4 dark:border-[#353A4E] dark:bg-[#1C1F2B]">
           <div className="flex items-center gap-3">
@@ -152,9 +154,9 @@ export function AchievementsModal({ onClose }: AchievementsModalProps) {
                     {data.unlocked_count} / {data.total_count} ({progressPct}%)
                   </span>
                 </div>
-                <div className="h-3.5 w-full overflow-hidden rounded-full border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
+                <div className="h-3.5 w-full overflow-hidden rounded-lg border-2 border-[#1E2430]/15 bg-white dark:border-[#3E445B] dark:bg-[#181A22]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] to-[#10B981] transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-[#F59E0B] to-[#10B981] transition-all duration-500"
                     style={{ width: `${data.unlocked_count > 0 ? Math.max(6, progressPct) : 0}%` }}
                   />
                 </div>
